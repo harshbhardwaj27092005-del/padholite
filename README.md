@@ -15,30 +15,29 @@ Many students face everyday barriers while studying online:
 ---
 
 ## Features
-- **True Offline PWA:** Installs on mobile or desktop and runs 100% offline using a cache-first Service Worker (`sw.js`) and `manifest.json`.
-- **Bilingual (EN / हिंदी) Mode:** Instant header toggle switches all UI labels, study decks, flashcards, quizzes, and speech output between English and Hindi (`en-US` / `hi-IN`).
+- **True Offline PWA:** Installs on mobile or desktop and runs 100% offline using a cache-first Service Worker (`sw.js`, cache `padholite-v4`) and `manifest.json`.
+- **Custom Study Decks:** Create unlimited custom decks (`+ New Deck` or inside `+ Add Card`), rename or delete any deck, and export/import single decks or all decks as JSON.
+- **Notebook Flashcard UI:** Cream paper, blue ruled lines, red margin line, spiral holes, subtle doodles, and 3D page-turn flip (`prefers-reduced-motion` aware), automatically simplified in Easy-Read & High Contrast modes.
+- **Pomodoro Study Timer:** Presets (`25/5`, `50/10`, and `Custom`), timestamp-accurate countdown even in background tabs, Web Audio API soft beep, browser notification, and automatic focus/break switching.
+- **Focus Mode:** Full-screen distraction-free view showing only the current flashcard and Pomodoro timer (`Esc` or **Exit Focus** to return).
+- **Study Tracker:** Automatically logs completed Pomodoro focus minutes per day and per subject, with Today's Minutes, Total Minutes, and a 7-day CSS bar chart.
+- **Exam Countdown & Reminders:** Add, edit, and delete exams with sorted **"X days left"** cards, an in-app reminder banner for exams within 14 days, and optional browser notifications (requested only after user click; reminders appear when the app is opened or running—no server push).
+- **Bilingual (EN / हिंदी) Mode:** Instant header toggle switches all UI labels, study decks, flashcards, timer/tracker/exam messages, quizzes, and speech output between English and Hindi (`en-US` / `hi-IN`).
 - **30 Built-In Bilingual Flashcards (3 Decks × 10 Cards):**
   1. *Web Basics (1st Year)*
   2. *Biotech & Life Science*
   3. *Smart Study & Digital Skills*
-- **Accessibility Controls:**
-  - **Easy-Read Mode:** Warm cream background, wider letter spacing, and taller line height.
-  - **High Contrast Mode:** Dark accessible palette with WCAG-friendly button/text contrast.
-  - **Text Size Slider:** Adjustable `15px–22px` typography with visible focus outlines.
-  - **Listen (`R`):** Offline browser speech synthesis (`hi-IN` in Hindi mode, `en-US` in English mode).
-  - **Keyboard Shortcuts:** `Space` to flip, `←` / `→` to navigate, `R` to listen.
-- **Simple Bridge Mode:** Toggleable everyday/Hinglish hints under each explanation.
-- **Active Recall Quick Quiz:** Auto-generated multiple-choice quiz in both English and Hindi.
-- **Study Engagement:** Persistent **Study Streak**, **Cards Reviewed Today** counter, and **Today's Goal (10 cards)** progress bar.
+- **Optional AI Quiz (Online Only):** Inside **Quick Quiz**, enter a topic (5–10 questions) and your own Google Gemini API key (saved only in `localStorage` on your device) to generate bilingual flashcards saved directly into a deck for offline study later. Service worker never caches or intercepts API calls.
+- **Accessibility Controls:** Easy-Read mode, High Contrast mode, adjustable text size (`15px–22px`), Simple Bridge explanations, Listen (`R`) speech synthesis, and full keyboard navigation.
 - **Low-Data Deck Sharing:** Export and import custom study decks as tiny (~2 KB) `.json` files via WhatsApp or Bluetooth.
 
 ---
 
 ## How It Works Offline
 1. On your first visit over HTTPS (GitHub Pages) or `localhost`, `app.js` registers `./sw.js`.
-2. During installation, `sw.js` precaches `./`, `./index.html`, `./app.js`, `./styles.css`, `./manifest.json`, and app icons inside a versioned cache (`padholite-v1`).
+2. During installation, `sw.js` precaches `./`, `./index.html`, `./app.js`, `./styles.css`, `./manifest.json`, and app icons inside a versioned cache (`padholite-v4`).
 3. Once active, the sidebar badge updates to **"Ready for offline use"** (**"ऑफ़लाइन उपयोग के लिए तैयार"** in Hindi).
-4. Every request uses a **cache-first** strategy, while your decks, language preference, accessibility settings, streak, and daily progress are saved locally in `localStorage`.
+4. Local app requests use a **cache-first** strategy (cross-origin API requests are never intercepted), while your decks, timer stats, exams, language preference, and API key are stored locally in `localStorage`.
 
 ---
 
@@ -56,14 +55,14 @@ Many students face everyday barriers while studying online:
    npx serve .
    ```
    *(Or use the VS Code **Live Server** extension on `index.html`.)*
-3. Open the local URL in your browser. *(Opening `index.html` directly via `file://` still works for flashcards, quiz, and `localStorage`, without Service Worker caching.)*
+3. Open the local URL in your browser. *(Opening `index.html` directly via `file://` still works for flashcards, quiz, timer, tracker, exams, and `localStorage`, without Service Worker caching.)*
 
 ---
 
 ## Tech Stack (Zero Dependencies)
 - **HTML5** (Semantic layout, ARIA attributes, Web App Manifest)
-- **CSS3** (Custom Properties, Grid, Flexbox, Devanagari system font stack, Responsive `360px+` layout)
-- **Vanilla JavaScript** (Service Worker Cache API, `localStorage`, Web Speech API `speechSynthesis`, `FileReader` / `Blob`)
+- **CSS3** (Custom Properties, Grid, Flexbox, CSS Bar Chart, Devanagari system font stack, Responsive `360px+` layout)
+- **Vanilla JavaScript** (Service Worker Cache API, `localStorage`, Web Audio API, Notification API, Fullscreen API, Web Speech API, Fetch API for optional Gemini Quiz)
 - **Zero frameworks, zero build step, zero npm packages, zero external CDNs**
 
 ---

@@ -1,8 +1,15 @@
 "use strict";
 
+const GEMINI_MODEL = "gemini-2.5-flash";
+
 const STORAGE_DECKS = "padholite_decks_v1";
 const STORAGE_PREFS = "padholite_prefs_v1";
 const STORAGE_STATS = "padholite_stats_v1";
+const STORAGE_STARTER_FLAG = "padholite_starter_v2";
+const STORAGE_STUDY_LOG = "padholite_study_log_v1";
+const STORAGE_EXAMS = "padholite_exams_v1";
+const STORAGE_GEMINI_KEY = "padholite_gemini_key_v1";
+const STORAGE_NOTIF_DAY = "padholite_exam_notif_day_v1";
 const DAILY_GOAL = 10;
 
 const I18N = {
@@ -14,24 +21,80 @@ const I18N = {
     textLabel: "Text",
     bridgeOn: "Simple Bridge: ON",
     bridgeOff: "Simple Bridge: OFF",
+    focusBtn: "Focus Mode",
+    exitFocusBtn: "Exit Focus (Esc)",
+    focusActiveLabel: "Focus Mode Active",
     langBtn: "EN / हिंदी",
     installBtn: "Install App",
     decksHeading: "Study Decks",
     offlineDefault: "Works 100% Offline",
     offlineReady: "Ready for offline use",
+    newDeckBtn: "+ New Deck",
+    newDeckPlaceholder: "e.g., Maths, Physics...",
+    createBtn: "Create",
+    cancelBtn: "Cancel",
+    deckEmptyErr: "Please enter a deck name.",
+    deckDupErr: "A deck with this name already exists.",
+    renameTitle: "Rename deck",
+    deleteDeckTitle: "Delete deck",
+    renamePrompt: "Enter new deck name:",
+    confirmDeleteDeck: (name) => `Delete "${name}" and all its cards?`,
+    noDecksMsg: "No decks yet. Click '+ New Deck' to create one!",
+    timerHeading: "Pomodoro Timer",
+    phaseFocus: "Focus",
+    phaseBreak: "Break",
+    presetCustom: "Custom",
+    customFocusLabel: "Focus (m)",
+    customBreakLabel: "Break (m)",
+    setBtn: "Set",
+    startBtn: "Start",
+    pauseBtn: "Pause",
+    resetBtn: "Reset",
+    timerFocusDone: (m) => `Focus session (${m}m) logged! Break started.`,
+    timerBreakDone: "Break finished! Back to focus.",
+    timerCustomSaved: (f, b) => `Custom timer set: ${f}m focus / ${b}m break.`,
     progressHeading: "Your Progress",
     masteredLabel: "Mastered",
     totalLabel: "Total Cards",
     streakLabel: "Study Streak (Days)",
     reviewedLabel: "Reviewed Today",
     progressPct: (pct) => `${pct}% mastered in active deck`,
+    trackerHeading: "Study Tracker",
+    minsTodayLabel: "Today's Minutes",
+    minsTotalLabel: "Total Minutes",
+    last7Label: "Last 7 Days (Minutes)",
+    perDeckLabel: "Minutes by Subject",
+    noMinutesYet: "Complete a Pomodoro session to log study minutes.",
+    examsHeading: "Exam Countdown",
+    notifyBtn: "Notify",
+    notifyGranted: "Alerts On",
+    examSubjectPh: "Subject (e.g., Maths)",
+    addExamBtn: "Add Exam",
+    updateExamBtn: "Update Exam",
+    examMissingErr: "Enter both subject name and exam date.",
+    confirmDeleteExam: (sub) => `Delete "${sub}" exam?`,
+    examHonestNote: "Reminders appear when the app is opened or running. No server push.",
+    daysLeft: (d) => (d === 0 ? "Today!" : d === 1 ? "Tomorrow (1 day left)" : `${d} days left`),
+    pastExam: "Completed / Past",
+    reminderMsg: (sub, d) =>
+      d === 0
+        ? `${sub} exam is today. Stay calm and focused.`
+        : d === 1
+          ? `${sub} exam is tomorrow. Review key concepts today.`
+          : `${sub} exam in ${d} days. Plan today's revision.`,
+    dismissBtn: "Dismiss",
+    notifUnsupported: "Browser notifications are not supported here.",
+    notifBlocked: "Notification permission blocked by browser.",
+    notifEnabled: "Exam & timer notifications enabled!",
     shareHeading: "Low-Data Share",
     shareDesc: "Share or back up decks as tiny (~2 KB) JSON files over WhatsApp or Bluetooth.",
     exportBtn: "Export Deck",
+    exportAllBtn: "Export All",
     importBtn: "Import Deck",
     tabStudy: "Flashcards",
     tabQuiz: "Quick Quiz",
     tabAdd: "+ Add Card",
+    noDeckBadge: "No Deck",
     cardCounter: (i, total) => `Card ${i} of ${total}`,
     zeroCards: "0 cards",
     emptyTag: "Empty",
@@ -52,24 +115,50 @@ const I18N = {
     goalText: (count, goal) => `Today's goal: ${count} / ${goal} cards`,
     quizHeading: "Active Recall Quiz",
     quizScore: (s, a) => `Score: ${s} / ${a}`,
-    quizNeedMore: "Add at least 2 cards to start Active Recall Quiz!",
+    quizNeedMore: "Add at least 2 cards in this deck to start Quick Quiz!",
     quizPrompt: (term) => `Which explanation matches: "${term}"?`,
     quizCorrect: "Correct! Great recall.",
     quizWrong: (ans) => `Not quite — Correct answer: "${ans}"`,
     quizListen: "Listen Question",
     quizNext: "Next Question →",
+    aiHeading: "Generate with AI (Optional)",
+    aiOnlineNote: "Optional feature, needs internet. Your key stays on your device.",
+    aiKeyLabel: "Google Gemini API Key",
+    aiKeyPh: "Paste your Gemini API key...",
+    saveKeyBtn: "Save Key",
+    clearKeyBtn: "Clear",
+    aiTopicLabel: "Topic",
+    aiTopicPh: "e.g., Newton's Laws, Operating Systems...",
+    aiCountLabel: "Questions (5-10)",
+    aiDeckLabel: "Save Generated Cards To Deck",
+    aiNewTopicDeck: "+ Create new deck from topic",
+    aiGenBtn: "Generate Quiz & Save Offline",
+    aiGenerating: "Generating questions...",
+    aiKeySaved: "API key saved locally on this device.",
+    aiKeyCleared: "API key cleared from this device.",
+    aiNeedKey: "Please enter and save your Gemini API key first.",
+    aiNeedTopic: "Please enter a topic and choose 5 to 10 questions.",
+    aiOfflineErr: "You are offline. AI Quiz needs internet, while existing decks work offline.",
+    aiApiErr: (msg) => `Could not generate quiz: ${msg}`,
+    aiSuccess: (count, name) => `Saved ${count} bilingual cards to "${name}" for offline study!`,
     addHeading: "Add New Study Card (Saved Offline)",
-    inputDeck: "Deck Name",
+    inputDeckSelect: "Select Deck",
+    createNewDeckOpt: "+ Create new deck",
+    inputNewDeck: "New Deck Name",
+    inputNewDeckPh: "e.g., Engineering Maths",
     inputTerm: "Concept / Question (English)",
     inputMeaning: "Clear Explanation (English)",
     inputTermHi: "Concept in Hindi (Optional)",
     inputMeaningHi: "Explanation in Hindi (Optional)",
     inputBridge: "Simple Bridge / Everyday Language (Optional)",
     saveCardBtn: "Save Card Offline",
-    formMissing: "Please fill in Deck Name, Concept, and Explanation.",
+    formMissing: "Please enter a Deck Name, Concept, and Explanation.",
     formSaved: (name) => `Saved card to "${name}" offline!`,
+    noDeckExport: "No active deck to export.",
     exportedMsg: (name, kb) => `Exported "${name}" (~${kb} KB).`,
+    exportedAllMsg: (count, kb) => `Exported all ${count} decks (~${kb} KB).`,
     importedMsg: (name, count) => `Imported "${name}" (${count} cards).`,
+    importedMultiMsg: (count) => `Imported ${count} decks successfully.`,
     importErr: "Could not import file — please select a valid PadhoLite JSON deck.",
     footer: "Built by <strong>Harsh Bhardwaj</strong> · Runs 100% offline in browser · Zero paid APIs or heavy downloads"
   },
@@ -81,24 +170,80 @@ const I18N = {
     textLabel: "फ़ॉन्ट",
     bridgeOn: "सरल उदाहरण: चालू",
     bridgeOff: "सरल उदाहरण: बंद",
+    focusBtn: "फोकस मोड",
+    exitFocusBtn: "फोकस बंद (Esc)",
+    focusActiveLabel: "फोकस मोड चालू है",
     langBtn: "हिंदी / EN",
     installBtn: "ऐप इंस्टॉल करें",
     decksHeading: "अध्ययन डेक",
     offlineDefault: "100% ऑफ़लाइन चलता है",
     offlineReady: "ऑफ़लाइन उपयोग के लिए तैयार",
+    newDeckBtn: "+ नया डेक",
+    newDeckPlaceholder: "जैसे: गणित, भौतिकी...",
+    createBtn: "बनाएं",
+    cancelBtn: "रद्द करें",
+    deckEmptyErr: "कृपया डेक का नाम लिखें।",
+    deckDupErr: "इस नाम का डेक पहले से मौजूद है।",
+    renameTitle: "डेक का नाम बदलें",
+    deleteDeckTitle: "डेक हटाएं",
+    renamePrompt: "डेक का नया नाम लिखें:",
+    confirmDeleteDeck: (name) => `क्या आप "${name}" और उसके सभी कार्ड हटाना चाहते हैं?`,
+    noDecksMsg: "अभी कोई डेक नहीं है। बनाने के लिए '+ नया डेक' दबाएं!",
+    timerHeading: "पोमोडोरो टाइमर",
+    phaseFocus: "पढ़ाई (Focus)",
+    phaseBreak: "ब्रेक",
+    presetCustom: "कस्टम",
+    customFocusLabel: "पढ़ाई (मि.)",
+    customBreakLabel: "ब्रेक (मि.)",
+    setBtn: "सेट",
+    startBtn: "शुरू",
+    pauseBtn: "रोकें",
+    resetBtn: "रीसेट",
+    timerFocusDone: (m) => `पढ़ाई सत्र (${m} मि.) सेव हुआ! अब ब्रेक लें।`,
+    timerBreakDone: "ब्रेक पूरा हुआ! फिर पढ़ाई शुरू।",
+    timerCustomSaved: (f, b) => `कस्टम टाइमर सेट: ${f} मि. पढ़ाई / ${b} मि. ब्रेक।`,
     progressHeading: "आपकी प्रगति",
     masteredLabel: "याद किए",
     totalLabel: "कुल कार्ड",
     streakLabel: "अध्ययन स्ट्रीक (दिन)",
     reviewedLabel: "आज पढ़े गए",
     progressPct: (pct) => `इस डेक में ${pct}% याद हो गया`,
+    trackerHeading: "अध्ययन ट्रैकर",
+    minsTodayLabel: "आज के मिनट",
+    minsTotalLabel: "कुल मिनट",
+    last7Label: "पिछले 7 दिन (मिनट)",
+    perDeckLabel: "विषय के अनुसार मिनट",
+    noMinutesYet: "मिनट लॉग करने के लिए एक पोमोडोरो सत्र पूरा करें।",
+    examsHeading: "परीक्षा काउंटडाउन",
+    notifyBtn: "सूचनाएं",
+    notifyGranted: "अलर्ट चालू",
+    examSubjectPh: "विषय (जैसे: गणित)",
+    addExamBtn: "परीक्षा जोड़ें",
+    updateExamBtn: "अपडेट करें",
+    examMissingErr: "कृपया विषय और परीक्षा की तारीख दोनों भरें।",
+    confirmDeleteExam: (sub) => `क्या आप "${sub}" परीक्षा हटाना चाहते हैं?`,
+    examHonestNote: "रिमाइंडर केवल ऐप खोलने या चलने के दौरान दिखते हैं। कोई सर्वर पुश नहीं है।",
+    daysLeft: (d) => (d === 0 ? "आज!" : d === 1 ? "कल (1 दिन शेष)" : `${d} दिन शेष`),
+    pastExam: "बीत चुकी परीक्षा",
+    reminderMsg: (sub, d) =>
+      d === 0
+        ? `${sub} की परीक्षा आज है। शांत रहें और ध्यान केंद्रित करें।`
+        : d === 1
+          ? `${sub} की परीक्षा कल है। आज मुख्य बिंदुओं का रिवीजन करें।`
+          : `${sub} की परीक्षा ${d} दिनों में है। आज का रिवीजन प्लान करें।`,
+    dismissBtn: "बंद करें",
+    notifUnsupported: "यह ब्राउज़र नोटिफिकेशन सपोर्ट नहीं करता।",
+    notifBlocked: "ब्राउज़र ने नोटिफिकेशन अनुमति ब्लॉक की है।",
+    notifEnabled: "परीक्षा और टाइमर नोटिफिकेशन चालू हो गए!",
     shareHeading: "कम डेटा शेयर",
     shareDesc: "WhatsApp या Bluetooth से छोटे (~2 KB) JSON फ़ाइल में डेक शेयर या बैकअप करें।",
     exportBtn: "डेक एक्सपोर्ट करें",
+    exportAllBtn: "सभी एक्सपोर्ट",
     importBtn: "डेक इम्पोर्ट करें",
     tabStudy: "फ़्लैशकार्ड",
     tabQuiz: "क्विक क्विज़",
     tabAdd: "+ नया कार्ड",
+    noDeckBadge: "कोई डेक नहीं",
     cardCounter: (i, total) => `कार्ड ${i} / ${total}`,
     zeroCards: "0 कार्ड",
     emptyTag: "खाली",
@@ -119,14 +264,37 @@ const I18N = {
     goalText: (count, goal) => `आज का लक्ष्य: ${count} / ${goal} कार्ड`,
     quizHeading: "एक्टिव रिकॉल क्विज़",
     quizScore: (s, a) => `स्कोर: ${s} / ${a}`,
-    quizNeedMore: "क्विज़ शुरू करने के लिए कम से कम 2 कार्ड जोड़ें!",
+    quizNeedMore: "क्विज़ शुरू करने के लिए इस डेक में कम से कम 2 कार्ड जोड़ें!",
     quizPrompt: (term) => `इनमें से "${term}" की सही व्याख्या कौन सी है?`,
     quizCorrect: "सही जवाब! बहुत बढ़िया।",
     quizWrong: (ans) => `सही उत्तर है: "${ans}"`,
     quizListen: "प्रश्न सुनें",
     quizNext: "अगला प्रश्न →",
+    aiHeading: "AI से क्विज़ बनाएं (वैकल्पिक)",
+    aiOnlineNote: "वैकल्पिक सुविधा, इंटरनेट आवश्यक है। आपकी कुंजी केवल आपके डिवाइस पर रहती है।",
+    aiKeyLabel: "Google Gemini API कुंजी (Key)",
+    aiKeyPh: "अपनी Gemini API कुंजी डालें...",
+    saveKeyBtn: "सेव करें",
+    clearKeyBtn: "हटाएं",
+    aiTopicLabel: "विषय (Topic)",
+    aiTopicPh: "जैसे: न्यूटन के नियम, ऑपरेटिंग सिस्टम...",
+    aiCountLabel: "प्रश्न संख्या (5-10)",
+    aiDeckLabel: "बने हुए कार्ड किस डेक में सेव करें",
+    aiNewTopicDeck: "+ विषय के नाम से नया डेक बनाएं",
+    aiGenBtn: "क्विज़ बनाएं और ऑफ़लाइन सेव करें",
+    aiGenerating: "प्रश्न बनाए जा रहे हैं...",
+    aiKeySaved: "API कुंजी आपके डिवाइस पर सेव हो गई।",
+    aiKeyCleared: "API कुंजी हटा दी गई।",
+    aiNeedKey: "कृपया पहले अपनी Gemini API कुंजी सेव करें।",
+    aiNeedTopic: "कृपया विषय लिखें और 5 से 10 प्रश्न चुनें।",
+    aiOfflineErr: "आप ऑफ़लाइन हैं। AI क्विज़ के लिए इंटरनेट चाहिए, बाकी डेक ऑफ़लाइन चलते हैं।",
+    aiApiErr: (msg) => `क्विज़ नहीं बन सका: ${msg}`,
+    aiSuccess: (count, name) => `${count} द्विभाषी कार्ड "${name}" में ऑफ़लाइन पढ़ाई के लिए सेव हो गए!`,
     addHeading: "नया अध्ययन कार्ड जोड़ें (ऑफ़लाइन सेव)",
-    inputDeck: "डेक का नाम",
+    inputDeckSelect: "डेक चुनें",
+    createNewDeckOpt: "+ नया डेक बनाएं",
+    inputNewDeck: "नए डेक का नाम",
+    inputNewDeckPh: "जैसे: इंजीनियरिंग गणित",
     inputTerm: "विषय / प्रश्न (English)",
     inputMeaning: "स्पष्ट व्याख्या (English)",
     inputTermHi: "हिंदी में विषय (वैकल्पिक)",
@@ -135,8 +303,11 @@ const I18N = {
     saveCardBtn: "कार्ड ऑफ़लाइन सेव करें",
     formMissing: "कृपया डेक का नाम, विषय और व्याख्या भरें।",
     formSaved: (name) => `"${name}" में नया कार्ड ऑफ़लाइन सेव हो गया!`,
+    noDeckExport: "एक्सपोर्ट करने के लिए कोई डेक नहीं है।",
     exportedMsg: (name, kb) => `"${name}" (~${kb} KB) एक्सपोर्ट हो गया।`,
+    exportedAllMsg: (count, kb) => `सभी ${count} डेक (~${kb} KB) एक्सपोर्ट हो गए।`,
     importedMsg: (name, count) => `"${name}" (${count} कार्ड) इम्पोर्ट हो गए।`,
+    importedMultiMsg: (count) => `${count} डेक सफलतापूर्वक इम्पोर्ट हो गए।`,
     importErr: "फ़ाइल इम्पोर्ट नहीं हो सकी — कृपया सही PadhoLite JSON फ़ाइल चुनें।",
     footer: "निर्माता: <strong>हर्ष भारद्वाज</strong> · ब्राउज़र में 100% ऑफ़लाइन · बिना किसी पेड API के"
   }
@@ -466,13 +637,32 @@ function mergeStarterContent(savedDecks) {
   return savedDecks;
 }
 
+function markStarterInitialized() {
+  try {
+    localStorage.setItem(STORAGE_STARTER_FLAG, "1");
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
+
 function loadDecks() {
   try {
     const raw = localStorage.getItem(STORAGE_DECKS);
-    if (!raw) return cloneDefaults();
+    if (!raw) {
+      markStarterInitialized();
+      return cloneDefaults();
+    }
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return cloneDefaults();
-    return mergeStarterContent(parsed);
+    if (!Array.isArray(parsed)) {
+      markStarterInitialized();
+      return cloneDefaults();
+    }
+    if (!localStorage.getItem(STORAGE_STARTER_FLAG)) {
+      const merged = mergeStarterContent(parsed);
+      markStarterInitialized();
+      return merged;
+    }
+    return parsed;
   } catch {
     return cloneDefaults();
   }
@@ -528,22 +718,72 @@ function loadStats() {
   }
 }
 
+function loadStudyLog() {
+  const defaults = { dailyMinutes: {}, deckMinutes: {}, sessions: 0 };
+  try {
+    const raw = localStorage.getItem(STORAGE_STUDY_LOG);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    return {
+      dailyMinutes: parsed && typeof parsed.dailyMinutes === "object" ? parsed.dailyMinutes : {},
+      deckMinutes: parsed && typeof parsed.deckMinutes === "object" ? parsed.deckMinutes : {},
+      sessions: Number(parsed && parsed.sessions) || 0
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function loadExams() {
+  try {
+    const raw = localStorage.getItem(STORAGE_EXAMS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadApiKey() {
+  try {
+    return localStorage.getItem(STORAGE_GEMINI_KEY) || "";
+  } catch {
+    return "";
+  }
+}
+
 const state = {
   decks: loadDecks(),
   prefs: loadPrefs(),
   stats: loadStats(),
+  studyLog: loadStudyLog(),
+  exams: loadExams(),
+  editingExamId: null,
+  bannerDismissed: false,
   activeDeckId: null,
   cardIndex: 0,
   flipped: false,
+  isTurning: false,
+  focusMode: false,
   mode: "study",
   quizScore: 0,
   quizAttempts: 0,
   quizCurrent: null,
   quizAnswered: false,
   swReady: false,
-  deferredPrompt: null
+  deferredPrompt: null,
+  timer: {
+    preset: "25-5",
+    focusMins: 25,
+    breakMins: 5,
+    phase: "focus",
+    running: false,
+    remainingMs: 25 * 60 * 1000,
+    endAt: null,
+    intervalId: null
+  }
 };
-state.activeDeckId = state.decks[0].id;
+state.activeDeckId = state.decks.length > 0 ? state.decks[0].id : null;
 
 const el = {
   skipLink: document.getElementById("skip-link"),
@@ -554,10 +794,39 @@ const el = {
   fontLabel: document.getElementById("font-label"),
   fontRange: document.getElementById("font-size-range"),
   toggleBridge: document.getElementById("toggle-bridge"),
+  focusModeBtn: document.getElementById("focus-mode-btn"),
   installBtn: document.getElementById("install-btn"),
+  reminderBanner: document.getElementById("exam-reminder-banner"),
+  examReminderList: document.getElementById("exam-reminder-list"),
+  dismissBannerBtn: document.getElementById("dismiss-banner-btn"),
+  focusExitBar: document.getElementById("focus-exit-bar"),
+  focusBarLabel: document.getElementById("focus-bar-label"),
+  exitFocusBtn: document.getElementById("exit-focus-btn"),
   headingDecks: document.getElementById("heading-decks"),
   offlinePill: document.getElementById("offline-pill"),
+  newDeckBtn: document.getElementById("new-deck-btn"),
+  newDeckForm: document.getElementById("new-deck-form"),
+  newDeckInput: document.getElementById("new-deck-input"),
+  createDeckSubmit: document.getElementById("create-deck-submit"),
+  createDeckCancel: document.getElementById("create-deck-cancel"),
+  newDeckMsg: document.getElementById("new-deck-msg"),
   deckList: document.getElementById("deck-list"),
+  headingTimer: document.getElementById("heading-timer"),
+  timerPhaseBadge: document.getElementById("timer-phase-badge"),
+  preset25: document.getElementById("preset-25"),
+  preset50: document.getElementById("preset-50"),
+  presetCustom: document.getElementById("preset-custom"),
+  customTimerInputs: document.getElementById("custom-timer-inputs"),
+  labelCustomFocus: document.getElementById("label-custom-focus"),
+  customFocusMin: document.getElementById("custom-focus-min"),
+  labelCustomBreak: document.getElementById("label-custom-break"),
+  customBreakMin: document.getElementById("custom-break-min"),
+  applyCustomTimer: document.getElementById("apply-custom-timer"),
+  timerDisplay: document.getElementById("timer-display"),
+  timerStartBtn: document.getElementById("timer-start-btn"),
+  timerPauseBtn: document.getElementById("timer-pause-btn"),
+  timerResetBtn: document.getElementById("timer-reset-btn"),
+  timerStatus: document.getElementById("timer-status"),
   headingProgress: document.getElementById("heading-progress"),
   statMastered: document.getElementById("stat-mastered"),
   labelMastered: document.getElementById("label-mastered"),
@@ -569,9 +838,29 @@ const el = {
   labelReviewed: document.getElementById("label-reviewed"),
   progressFill: document.getElementById("progress-fill"),
   progressText: document.getElementById("progress-text"),
+  headingTracker: document.getElementById("heading-tracker"),
+  statMinsToday: document.getElementById("stat-mins-today"),
+  labelMinsToday: document.getElementById("label-mins-today"),
+  statMinsTotal: document.getElementById("stat-mins-total"),
+  labelMinsTotal: document.getElementById("label-mins-total"),
+  labelLast7: document.getElementById("label-last7"),
+  weeklyChart: document.getElementById("weekly-chart"),
+  labelPerDeck: document.getElementById("label-per-deck"),
+  deckMinutesList: document.getElementById("deck-minutes-list"),
+  headingExams: document.getElementById("heading-exams"),
+  enableNotifBtn: document.getElementById("enable-notif-btn"),
+  examForm: document.getElementById("exam-form"),
+  examSubjectInput: document.getElementById("exam-subject-input"),
+  examDateInput: document.getElementById("exam-date-input"),
+  examSaveBtn: document.getElementById("exam-save-btn"),
+  examCancelEdit: document.getElementById("exam-cancel-edit"),
+  examMsg: document.getElementById("exam-msg"),
+  examList: document.getElementById("exam-list"),
+  examHonestNote: document.getElementById("exam-honest-note"),
   headingShare: document.getElementById("heading-share"),
   shareDesc: document.getElementById("share-desc"),
   exportBtn: document.getElementById("export-btn"),
+  exportAllBtn: document.getElementById("export-all-btn"),
   importLabel: document.getElementById("import-label"),
   importInput: document.getElementById("import-input"),
   shareStatus: document.getElementById("share-status"),
@@ -610,10 +899,28 @@ const el = {
   quizFeedback: document.getElementById("quiz-feedback"),
   quizSpeakBtn: document.getElementById("quiz-speak-btn"),
   quizNextBtn: document.getElementById("quiz-next-btn"),
+  headingAiQuiz: document.getElementById("heading-ai-quiz"),
+  aiOnlineNote: document.getElementById("ai-online-note"),
+  aiQuizForm: document.getElementById("ai-quiz-form"),
+  labelAiKey: document.getElementById("label-ai-key"),
+  aiApiKey: document.getElementById("ai-api-key"),
+  saveAiKeyBtn: document.getElementById("save-ai-key-btn"),
+  clearAiKeyBtn: document.getElementById("clear-ai-key-btn"),
+  labelAiTopic: document.getElementById("label-ai-topic"),
+  aiTopicInput: document.getElementById("ai-topic-input"),
+  labelAiCount: document.getElementById("label-ai-count"),
+  aiCountInput: document.getElementById("ai-count-input"),
+  labelAiDeck: document.getElementById("label-ai-deck"),
+  aiDeckSelect: document.getElementById("ai-deck-select"),
+  aiStatusMsg: document.getElementById("ai-status-msg"),
+  aiGenerateBtn: document.getElementById("ai-generate-btn"),
   headingAdd: document.getElementById("heading-add"),
   addForm: document.getElementById("add-card-form"),
   labelInputDeck: document.getElementById("label-input-deck"),
-  inputDeck: document.getElementById("input-deck"),
+  inputDeckSelect: document.getElementById("input-deck-select"),
+  newDeckFieldWrap: document.getElementById("new-deck-field-wrap"),
+  labelInputNewDeck: document.getElementById("label-input-new-deck"),
+  inputNewDeck: document.getElementById("input-new-deck"),
   labelInputTerm: document.getElementById("label-input-term"),
   inputTerm: document.getElementById("input-term"),
   labelInputMeaning: document.getElementById("label-input-meaning"),
@@ -655,6 +962,7 @@ function getDeckDisplayName(deck) {
 }
 
 function getActiveDeck() {
+  if (state.decks.length === 0) return null;
   return state.decks.find((d) => d.id === state.activeDeckId) || state.decks[0];
 }
 
@@ -682,6 +990,22 @@ function saveStats() {
   }
 }
 
+function saveStudyLog() {
+  try {
+    localStorage.setItem(STORAGE_STUDY_LOG, JSON.stringify(state.studyLog));
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
+
+function saveExams() {
+  try {
+    localStorage.setItem(STORAGE_EXAMS, JSON.stringify(state.exams));
+  } catch {
+    // Ignore storage errors cleanly
+  }
+}
+
 function recordCardReview(cardId) {
   if (!cardId) return;
   const today = getLocalDateKey();
@@ -704,6 +1028,471 @@ function recordCardReview(cardId) {
   saveStats();
 }
 
+function logStudyMinutes(minutes) {
+  if (!minutes || minutes <= 0) return;
+  const today = getLocalDateKey();
+  const deck = getActiveDeck();
+  const subjectKey = deck ? deck.name : "General";
+
+  state.studyLog.dailyMinutes[today] = (state.studyLog.dailyMinutes[today] || 0) + minutes;
+  state.studyLog.deckMinutes[subjectKey] = (state.studyLog.deckMinutes[subjectKey] || 0) + minutes;
+  state.studyLog.sessions = (state.studyLog.sessions || 0) + 1;
+  saveStudyLog();
+}
+
+// --- Web Audio API soft beep & Notification helper ---
+function playSoftBeep() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(660, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.18);
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.56);
+    window.setTimeout(() => ctx.close().catch(() => {}), 700);
+  } catch {
+    // Ignore audio context restrictions gracefully
+  }
+}
+
+function sendBrowserNotification(title, body) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    new Notification(title, { body, icon: "icons/icon-192.png" });
+  } catch {
+    // Ignore notification restrictions
+  }
+}
+
+// --- Pomodoro Timer (Timestamp-based for background tab accuracy) ---
+function formatMs(ms) {
+  const totalSec = Math.ceil(ms / 1000);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function renderTimer() {
+  const tr = t();
+  const isFocus = state.timer.phase === "focus";
+  el.timerPhaseBadge.textContent = isFocus ? tr.phaseFocus : tr.phaseBreak;
+  el.timerDisplay.textContent = formatMs(state.timer.remainingMs);
+  el.timerStartBtn.disabled = state.timer.running;
+  el.timerPauseBtn.disabled = !state.timer.running;
+
+  el.preset25.classList.toggle("active", state.timer.preset === "25-5");
+  el.preset50.classList.toggle("active", state.timer.preset === "50-10");
+  el.presetCustom.classList.toggle("active", state.timer.preset === "custom");
+  el.customTimerInputs.classList.toggle("hidden", state.timer.preset !== "custom");
+}
+
+function handleSessionComplete() {
+  const tr = t();
+  playSoftBeep();
+
+  if (state.timer.phase === "focus") {
+    logStudyMinutes(state.timer.focusMins);
+    renderStudyTracker();
+    const msg = tr.timerFocusDone(state.timer.focusMins);
+    el.timerStatus.textContent = msg;
+    sendBrowserNotification("PadhoLite", msg);
+    state.timer.phase = "break";
+    state.timer.remainingMs = state.timer.breakMins * 60 * 1000;
+  } else {
+    el.timerStatus.textContent = tr.timerBreakDone;
+    sendBrowserNotification("PadhoLite", tr.timerBreakDone);
+    state.timer.phase = "focus";
+    state.timer.remainingMs = state.timer.focusMins * 60 * 1000;
+  }
+
+  state.timer.endAt = Date.now() + state.timer.remainingMs;
+  renderTimer();
+}
+
+function tickTimer() {
+  if (!state.timer.running || !state.timer.endAt) return;
+  const left = Math.max(0, state.timer.endAt - Date.now());
+  state.timer.remainingMs = left;
+  if (left === 0) {
+    handleSessionComplete();
+    return;
+  }
+  el.timerDisplay.textContent = formatMs(left);
+}
+
+function startTimer() {
+  if (state.timer.running) return;
+  if (state.timer.remainingMs <= 0) {
+    state.timer.remainingMs =
+      (state.timer.phase === "focus" ? state.timer.focusMins : state.timer.breakMins) * 60 * 1000;
+  }
+  state.timer.running = true;
+  state.timer.endAt = Date.now() + state.timer.remainingMs;
+  if (!state.timer.intervalId) {
+    state.timer.intervalId = window.setInterval(tickTimer, 500);
+  }
+  el.timerStatus.textContent = "";
+  renderTimer();
+}
+
+function pauseTimer() {
+  if (!state.timer.running) return;
+  tickTimer();
+  state.timer.running = false;
+  state.timer.endAt = null;
+  if (state.timer.intervalId) {
+    window.clearInterval(state.timer.intervalId);
+    state.timer.intervalId = null;
+  }
+  renderTimer();
+}
+
+function resetTimer() {
+  pauseTimer();
+  state.timer.phase = "focus";
+  state.timer.remainingMs = state.timer.focusMins * 60 * 1000;
+  el.timerStatus.textContent = "";
+  renderTimer();
+}
+
+function setTimerPreset(presetKey, focusMins, breakMins) {
+  pauseTimer();
+  state.timer.preset = presetKey;
+  state.timer.focusMins = focusMins;
+  state.timer.breakMins = breakMins;
+  state.timer.phase = "focus";
+  state.timer.remainingMs = focusMins * 60 * 1000;
+  renderTimer();
+}
+
+// --- Focus Mode ---
+function setFocusMode(enabled) {
+  state.focusMode = enabled;
+  if (enabled) setMode("study");
+  document.body.classList.toggle("focus-mode", enabled);
+  el.focusExitBar.classList.toggle("hidden", !enabled);
+  el.focusModeBtn.setAttribute("aria-pressed", String(enabled));
+  el.focusModeBtn.classList.toggle("active", enabled);
+
+  try {
+    if (enabled && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else if (!enabled && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
+  } catch {
+    // Fallback CSS focus-mode still works smoothly without Fullscreen API
+  }
+}
+
+// --- Study Tracker ---
+function renderStudyTracker() {
+  const tr = t();
+  const today = getLocalDateKey();
+  const todayMins = state.studyLog.dailyMinutes[today] || 0;
+  const totalMins = Object.values(state.studyLog.dailyMinutes).reduce((sum, v) => sum + Number(v || 0), 0);
+
+  el.statMinsToday.textContent = `${todayMins}m`;
+  el.labelMinsToday.textContent = tr.minsTodayLabel;
+  el.statMinsTotal.textContent = `${totalMins}m`;
+  el.labelMinsTotal.textContent = tr.minsTotalLabel;
+
+  // Last 7 days bar chart
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = getLocalDateKey(d);
+    const label = d.toLocaleDateString(state.prefs.lang === "hi" ? "hi-IN" : "en-US", {
+      weekday: "short"
+    });
+    days.push({ key, label: label.slice(0, 3), mins: state.studyLog.dailyMinutes[key] || 0 });
+  }
+  const maxMins = Math.max(10, ...days.map((x) => x.mins));
+
+  el.weeklyChart.innerHTML = "";
+  days.forEach((day) => {
+    const col = document.createElement("div");
+    col.className = "bar-col";
+    col.title = `${day.key}: ${day.mins}m`;
+
+    const val = document.createElement("span");
+    val.className = "bar-val";
+    val.textContent = day.mins > 0 ? `${day.mins}` : "";
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    const pct = day.mins === 0 ? 4 : Math.max(10, Math.round((day.mins / maxMins) * 100));
+    fill.style.height = `${pct}%`;
+
+    const lbl = document.createElement("span");
+    lbl.className = "bar-day";
+    lbl.textContent = day.label;
+
+    track.appendChild(fill);
+    col.append(val, track, lbl);
+    el.weeklyChart.appendChild(col);
+  });
+
+  // Per-deck minutes
+  el.deckMinutesList.innerHTML = "";
+  const entries = Object.entries(state.studyLog.deckMinutes).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) {
+    const li = document.createElement("li");
+    li.className = "muted";
+    li.textContent = tr.noMinutesYet;
+    el.deckMinutesList.appendChild(li);
+  } else {
+    entries.forEach(([subject, mins]) => {
+      const li = document.createElement("li");
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = subject;
+      const minSpan = document.createElement("strong");
+      minSpan.textContent = `${mins}m`;
+      li.append(nameSpan, minSpan);
+      el.deckMinutesList.appendChild(li);
+    });
+  }
+}
+
+// --- Exam Countdown + Reminders ---
+function getDaysUntilExam(dateStr) {
+  const parts = String(dateStr).split("-").map(Number);
+  if (parts.length !== 3) return 999;
+  const examDate = new Date(parts[0], parts[1] - 1, parts[2]);
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((examDate.getTime() - todayMidnight.getTime()) / (24 * 60 * 60 * 1000));
+}
+
+function getSortedExams() {
+  return [...state.exams].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function renderExams() {
+  const tr = t();
+  const sorted = getSortedExams();
+  el.examList.innerHTML = "";
+
+  const notifGranted = "Notification" in window && Notification.permission === "granted";
+  el.enableNotifBtn.textContent = notifGranted ? tr.notifyGranted : tr.notifyBtn;
+
+  // Upcoming banner (within 14 days)
+  const upcoming = sorted
+    .map((ex) => ({ ex, days: getDaysUntilExam(ex.date) }))
+    .filter((item) => item.days >= 0 && item.days <= 14);
+
+  if (upcoming.length > 0 && !state.bannerDismissed && !state.focusMode) {
+    el.examReminderList.innerHTML = "";
+    upcoming.forEach(({ ex, days }) => {
+      const line = document.createElement("div");
+      line.textContent = tr.reminderMsg(ex.subject, days);
+      el.examReminderList.appendChild(line);
+    });
+    el.reminderBanner.classList.remove("hidden");
+  } else {
+    el.reminderBanner.classList.add("hidden");
+  }
+
+  sorted.forEach((ex) => {
+    const days = getDaysUntilExam(ex.date);
+    const card = document.createElement("div");
+    card.className = "exam-card" + (days >= 0 && days <= 14 ? " urgent" : "");
+
+    const info = document.createElement("div");
+    info.className = "exam-info";
+
+    const title = document.createElement("div");
+    title.className = "exam-title";
+    title.textContent = ex.subject;
+
+    const meta = document.createElement("div");
+    meta.className = "exam-meta";
+    meta.textContent = `${ex.date} · ${days < 0 ? tr.pastExam : tr.daysLeft(days)}`;
+
+    info.append(title, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "exam-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "deck-icon-btn";
+    editBtn.textContent = "✎";
+    editBtn.setAttribute("aria-label", `Edit ${ex.subject}`);
+    editBtn.addEventListener("click", () => {
+      state.editingExamId = ex.id;
+      el.examSubjectInput.value = ex.subject;
+      el.examDateInput.value = ex.date;
+      el.examSaveBtn.textContent = tr.updateExamBtn;
+      el.examCancelEdit.classList.remove("hidden");
+      el.examSubjectInput.focus();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "deck-icon-btn danger";
+    delBtn.textContent = "✕";
+    delBtn.setAttribute("aria-label", `Delete ${ex.subject}`);
+    delBtn.addEventListener("click", () => {
+      if (!window.confirm(tr.confirmDeleteExam(ex.subject))) return;
+      state.exams = state.exams.filter((item) => item.id !== ex.id);
+      if (state.editingExamId === ex.id) {
+        state.editingExamId = null;
+        el.examForm.reset();
+        el.examCancelEdit.classList.add("hidden");
+      }
+      saveExams();
+      renderExams();
+    });
+
+    actions.append(editBtn, delBtn);
+    card.append(info, actions);
+    el.examList.appendChild(card);
+  });
+}
+
+function sendDailyExamNotifications() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const today = getLocalDateKey();
+  try {
+    if (localStorage.getItem(STORAGE_NOTIF_DAY) === today) return;
+  } catch {
+    // Ignore storage read failure
+  }
+  const upcoming = getSortedExams()
+    .map((ex) => ({ ex, days: getDaysUntilExam(ex.date) }))
+    .filter((item) => item.days >= 0 && item.days <= 14);
+  if (upcoming.length === 0) return;
+
+  const first = upcoming[0];
+  sendBrowserNotification("PadhoLite Exam Reminder", t().reminderMsg(first.ex.subject, first.days));
+  try {
+    localStorage.setItem(STORAGE_NOTIF_DAY, today);
+  } catch {
+    // Ignore storage write failure
+  }
+}
+
+// --- Custom Decks ---
+function createDeckByName(rawName) {
+  const cleanName = rawName.trim();
+  const duplicate = state.decks.find(
+    (d) =>
+      d.name.toLowerCase() === cleanName.toLowerCase() ||
+      (d.name_hi && d.name_hi.toLowerCase() === cleanName.toLowerCase())
+  );
+  if (duplicate) return { deck: duplicate, created: false };
+
+  const newDeck = {
+    id: `deck-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    name: cleanName,
+    cards: []
+  };
+  state.decks.push(newDeck);
+  saveDecks();
+  return { deck: newDeck, created: true };
+}
+
+function renameDeck(deck) {
+  const tr = t();
+  const currentName = getDeckDisplayName(deck);
+  const nextName = window.prompt(tr.renamePrompt, currentName);
+  if (nextName === null) return;
+  const trimmed = nextName.trim();
+  if (!trimmed) return;
+
+  if (state.prefs.lang === "hi" && deck.name_hi) {
+    deck.name_hi = trimmed;
+  } else {
+    deck.name = trimmed;
+    if (deck.name_hi) deck.name_hi = trimmed;
+  }
+  saveDecks();
+  renderAll();
+}
+
+function deleteDeck(deck) {
+  const tr = t();
+  if (!window.confirm(tr.confirmDeleteDeck(getDeckDisplayName(deck)))) return;
+  state.decks = state.decks.filter((d) => d.id !== deck.id);
+  if (state.activeDeckId === deck.id) {
+    state.activeDeckId = state.decks.length > 0 ? state.decks[0].id : null;
+    state.cardIndex = 0;
+    state.flipped = false;
+  }
+  saveDecks();
+  renderAll();
+}
+
+function syncDeckSelect() {
+  const tr = t();
+  const previousVal = el.inputDeckSelect.value;
+  el.inputDeckSelect.innerHTML = "";
+
+  const prevAiVal = el.aiDeckSelect.value;
+  el.aiDeckSelect.innerHTML = "";
+
+  state.decks.forEach((deck) => {
+    const opt = document.createElement("option");
+    opt.value = deck.id;
+    opt.textContent = getDeckDisplayName(deck);
+    el.inputDeckSelect.appendChild(opt);
+
+    const aiOpt = document.createElement("option");
+    aiOpt.value = deck.id;
+    aiOpt.textContent = getDeckDisplayName(deck);
+    el.aiDeckSelect.appendChild(aiOpt);
+  });
+
+  const createOpt = document.createElement("option");
+  createOpt.value = "__new__";
+  createOpt.textContent = tr.createNewDeckOpt;
+  el.inputDeckSelect.appendChild(createOpt);
+
+  const aiTopicOpt = document.createElement("option");
+  aiTopicOpt.value = "__topic__";
+  aiTopicOpt.textContent = tr.aiNewTopicDeck;
+  el.aiDeckSelect.appendChild(aiTopicOpt);
+
+  if (previousVal === "__new__" || state.decks.length === 0) {
+    el.inputDeckSelect.value = "__new__";
+  } else if (state.decks.some((d) => d.id === previousVal)) {
+    el.inputDeckSelect.value = previousVal;
+  } else if (state.activeDeckId && state.decks.some((d) => d.id === state.activeDeckId)) {
+    el.inputDeckSelect.value = state.activeDeckId;
+  } else {
+    el.inputDeckSelect.value = "__new__";
+  }
+
+  if (prevAiVal && (prevAiVal === "__topic__" || state.decks.some((d) => d.id === prevAiVal))) {
+    el.aiDeckSelect.value = prevAiVal;
+  } else if (state.activeDeckId && state.decks.some((d) => d.id === state.activeDeckId)) {
+    el.aiDeckSelect.value = state.activeDeckId;
+  } else {
+    el.aiDeckSelect.value = "__topic__";
+  }
+
+  toggleNewDeckInputVisibility();
+}
+
+function toggleNewDeckInputVisibility() {
+  const isNew = el.inputDeckSelect.value === "__new__" || state.decks.length === 0;
+  el.newDeckFieldWrap.classList.toggle("hidden", !isNew);
+}
+
 function applyTranslations() {
   const tr = t();
   const isHi = state.prefs.lang === "hi";
@@ -719,21 +1508,49 @@ function applyTranslations() {
   el.toggleContrast.textContent = tr.contrast;
   el.fontLabel.textContent = tr.textLabel;
   el.toggleBridge.textContent = state.prefs.bridge ? tr.bridgeOn : tr.bridgeOff;
+  el.focusModeBtn.textContent = tr.focusBtn;
+  el.exitFocusBtn.textContent = tr.exitFocusBtn;
+  el.focusBarLabel.textContent = tr.focusActiveLabel;
   el.installBtn.textContent = tr.installBtn;
 
   el.headingDecks.textContent = tr.decksHeading;
   el.offlinePill.textContent = state.swReady ? tr.offlineReady : tr.offlineDefault;
   el.offlinePill.classList.toggle("offline-ready", state.swReady);
 
+  el.newDeckBtn.textContent = tr.newDeckBtn;
+  el.newDeckInput.placeholder = tr.newDeckPlaceholder;
+  el.createDeckSubmit.textContent = tr.createBtn;
+  el.createDeckCancel.textContent = tr.cancelBtn;
+
+  el.headingTimer.textContent = tr.timerHeading;
+  el.presetCustom.textContent = tr.presetCustom;
+  el.labelCustomFocus.textContent = tr.customFocusLabel;
+  el.labelCustomBreak.textContent = tr.customBreakLabel;
+  el.applyCustomTimer.textContent = tr.setBtn;
+  el.timerStartBtn.textContent = tr.startBtn;
+  el.timerPauseBtn.textContent = tr.pauseBtn;
+  el.timerResetBtn.textContent = tr.resetBtn;
+
   el.headingProgress.textContent = tr.progressHeading;
   el.labelMastered.textContent = tr.masteredLabel;
   el.labelTotal.textContent = tr.totalLabel;
   el.labelStreak.textContent = tr.streakLabel;
   el.labelReviewed.textContent = tr.reviewedLabel;
+  el.headingTracker.textContent = tr.trackerHeading;
+  el.labelLast7.textContent = tr.last7Label;
+  el.labelPerDeck.textContent = tr.perDeckLabel;
+
+  el.headingExams.textContent = tr.examsHeading;
+  el.examSubjectInput.placeholder = tr.examSubjectPh;
+  el.examSaveBtn.textContent = state.editingExamId ? tr.updateExamBtn : tr.addExamBtn;
+  el.examCancelEdit.textContent = tr.cancelBtn;
+  el.examHonestNote.textContent = tr.examHonestNote;
+  el.dismissBannerBtn.textContent = tr.dismissBtn;
 
   el.headingShare.textContent = tr.shareHeading;
   el.shareDesc.textContent = tr.shareDesc;
   el.exportBtn.textContent = tr.exportBtn;
+  el.exportAllBtn.textContent = tr.exportAllBtn;
   el.importLabel.textContent = tr.importBtn;
 
   el.tabStudy.textContent = tr.tabStudy;
@@ -754,8 +1571,22 @@ function applyTranslations() {
   el.quizSpeakBtn.textContent = tr.quizListen;
   el.quizNextBtn.textContent = tr.quizNext;
 
+  el.headingAiQuiz.textContent = tr.aiHeading;
+  el.aiOnlineNote.textContent = tr.aiOnlineNote;
+  el.labelAiKey.textContent = tr.aiKeyLabel;
+  el.aiApiKey.placeholder = tr.aiKeyPh;
+  el.saveAiKeyBtn.textContent = tr.saveKeyBtn;
+  el.clearAiKeyBtn.textContent = tr.clearKeyBtn;
+  el.labelAiTopic.textContent = tr.aiTopicLabel;
+  el.aiTopicInput.placeholder = tr.aiTopicPh;
+  el.labelAiCount.textContent = tr.aiCountLabel;
+  el.labelAiDeck.textContent = tr.aiDeckLabel;
+  el.aiGenerateBtn.textContent = tr.aiGenBtn;
+
   el.headingAdd.textContent = tr.addHeading;
-  el.labelInputDeck.textContent = tr.inputDeck;
+  el.labelInputDeck.textContent = tr.inputDeckSelect;
+  el.labelInputNewDeck.textContent = tr.inputNewDeck;
+  el.inputNewDeck.placeholder = tr.inputNewDeckPh;
   el.labelInputTerm.textContent = tr.inputTerm;
   el.labelInputMeaning.textContent = tr.inputMeaning;
   el.labelInputTermHi.textContent = tr.inputTermHi;
@@ -789,37 +1620,67 @@ function renderSidebar() {
   const activeDeck = getActiveDeck();
   el.deckList.innerHTML = "";
 
-  state.decks.forEach((deck) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "deck-item" + (deck.id === activeDeck.id ? " active" : "");
+  if (state.decks.length === 0) {
+    const emptyP = document.createElement("p");
+    emptyP.className = "muted small";
+    emptyP.textContent = tr.noDecksMsg;
+    el.deckList.appendChild(emptyP);
+  } else {
+    state.decks.forEach((deck) => {
+      const row = document.createElement("div");
+      row.className = "deck-row";
+      row.setAttribute("role", "listitem");
 
-    const nameSpan = document.createElement("span");
-    nameSpan.textContent = getDeckDisplayName(deck);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "deck-item" + (activeDeck && deck.id === activeDeck.id ? " active" : "");
 
-    const countSpan = document.createElement("span");
-    countSpan.className = "muted small";
-    countSpan.textContent = `${deck.cards.length}`;
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "deck-name-text";
+      nameSpan.textContent = getDeckDisplayName(deck);
 
-    btn.append(nameSpan, countSpan);
-    btn.addEventListener("click", () => {
-      state.activeDeckId = deck.id;
-      state.cardIndex = 0;
-      state.flipped = false;
-      renderAll();
-      if (state.mode === "quiz") loadQuizQuestion();
+      const countSpan = document.createElement("span");
+      countSpan.className = "muted small";
+      countSpan.textContent = `${deck.cards.length}`;
+
+      btn.append(nameSpan, countSpan);
+      btn.addEventListener("click", () => {
+        state.activeDeckId = deck.id;
+        state.cardIndex = 0;
+        state.flipped = false;
+        renderAll();
+        if (state.mode === "quiz") loadQuizQuestion();
+      });
+
+      const renameBtn = document.createElement("button");
+      renameBtn.type = "button";
+      renameBtn.className = "deck-icon-btn";
+      renameBtn.textContent = "✎";
+      renameBtn.title = tr.renameTitle;
+      renameBtn.setAttribute("aria-label", `${tr.renameTitle}: ${getDeckDisplayName(deck)}`);
+      renameBtn.addEventListener("click", () => renameDeck(deck));
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "deck-icon-btn danger";
+      deleteBtn.textContent = "✕";
+      deleteBtn.title = tr.deleteDeckTitle;
+      deleteBtn.setAttribute("aria-label", `${tr.deleteDeckTitle}: ${getDeckDisplayName(deck)}`);
+      deleteBtn.addEventListener("click", () => deleteDeck(deck));
+
+      row.append(btn, renameBtn, deleteBtn);
+      el.deckList.appendChild(row);
     });
-    el.deckList.appendChild(btn);
-  });
+  }
 
-  const total = activeDeck.cards.length;
-  const mastered = activeDeck.cards.filter((c) => c.mastered).length;
+  const total = activeDeck ? activeDeck.cards.length : 0;
+  const mastered = activeDeck ? activeDeck.cards.filter((c) => c.mastered).length : 0;
   const pct = total === 0 ? 0 : Math.round((mastered / total) * 100);
 
   const reviewedToday = state.stats.reviewedIdsToday.length;
   const goalPct = Math.min(100, Math.round((reviewedToday / DAILY_GOAL) * 100));
 
-  el.activeDeckTitle.textContent = getDeckDisplayName(activeDeck);
+  el.activeDeckTitle.textContent = activeDeck ? getDeckDisplayName(activeDeck) : tr.noDeckBadge;
   el.statMastered.textContent = String(mastered);
   el.statTotal.textContent = String(total);
   el.statStreak.textContent = String(state.stats.streak);
@@ -835,10 +1696,11 @@ function renderSidebar() {
 function renderCard() {
   const tr = t();
   const deck = getActiveDeck();
-  if (deck.cards.length === 0) {
+  if (!deck || deck.cards.length === 0) {
     el.cardCounter.textContent = tr.zeroCards;
     el.cardStatusTag.textContent = tr.emptyTag;
-    el.frontTerm.textContent = tr.emptyCardMsg;
+    el.frontTerm.textContent = deck ? tr.emptyCardMsg : tr.noDecksMsg;
+    el.masterBtn.textContent = tr.gotItBtn;
     el.cardFront.classList.remove("hidden");
     el.cardBack.classList.add("hidden");
     return;
@@ -864,6 +1726,10 @@ function renderAll() {
   applyPrefs();
   applyTranslations();
   renderSidebar();
+  renderTimer();
+  renderStudyTracker();
+  renderExams();
+  syncDeckSelect();
   renderCard();
   if (state.mode === "quiz") {
     loadQuizQuestion();
@@ -885,23 +1751,50 @@ function setMode(mode) {
   el.tabAdd.setAttribute("aria-selected", String(mode === "add"));
 
   if (mode === "quiz") loadQuizQuestion();
-  if (mode === "add") el.inputDeck.value = getActiveDeck().name;
+  if (mode === "add") {
+    syncDeckSelect();
+    if (state.activeDeckId && state.decks.some((d) => d.id === state.activeDeckId)) {
+      el.inputDeckSelect.value = state.activeDeckId;
+      toggleNewDeckInputVisibility();
+    }
+  }
 }
 
 function flipCard() {
   const deck = getActiveDeck();
-  if (deck.cards.length === 0) return;
-  state.flipped = !state.flipped;
-  if (state.flipped) {
-    recordCardReview(deck.cards[state.cardIndex].id);
-    renderSidebar();
+  if (!deck || deck.cards.length === 0 || state.isTurning) return;
+
+  const prefersReduced =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const completeFlip = () => {
+    state.flipped = !state.flipped;
+    if (state.flipped) {
+      recordCardReview(deck.cards[state.cardIndex].id);
+      renderSidebar();
+    }
+    renderCard();
+  };
+
+  if (prefersReduced) {
+    completeFlip();
+    return;
   }
-  renderCard();
+
+  state.isTurning = true;
+  el.flashcard.classList.add("is-turning");
+  window.setTimeout(() => {
+    completeFlip();
+    el.flashcard.classList.remove("is-turning");
+    state.isTurning = false;
+  }, 175);
 }
 
 function moveCard(delta) {
-  const len = getActiveDeck().cards.length;
-  if (len === 0) return;
+  const deck = getActiveDeck();
+  if (!deck || deck.cards.length === 0) return;
+  const len = deck.cards.length;
   state.cardIndex = (state.cardIndex + delta + len) % len;
   state.flipped = false;
   renderCard();
@@ -922,7 +1815,7 @@ function speakText(text) {
 
 function speakActiveCard() {
   const deck = getActiveDeck();
-  if (deck.cards.length === 0) return;
+  if (!deck || deck.cards.length === 0) return;
   const card = deck.cards[state.cardIndex];
   const backText = getCardBack(card);
   const text = state.flipped
@@ -943,19 +1836,19 @@ function shuffle(arr) {
 function loadQuizQuestion() {
   const tr = t();
   const deck = getActiveDeck();
-  const allCards = state.decks.flatMap((d) => d.cards);
   el.quizOptions.innerHTML = "";
   el.quizFeedback.textContent = "";
   state.quizAnswered = false;
+  state.quizCurrent = null;
 
-  if (deck.cards.length === 0 || allCards.length < 2) {
+  if (!deck || deck.cards.length < 2) {
     el.quizQuestion.textContent = tr.quizNeedMore;
     el.quizScore.textContent = tr.quizScore(state.quizScore, state.quizAttempts);
     return;
   }
 
   const target = deck.cards[Math.floor(Math.random() * deck.cards.length)];
-  const distractors = shuffle(allCards.filter((c) => c.id !== target.id)).slice(0, 3);
+  const distractors = shuffle(deck.cards.filter((c) => c.id !== target.id)).slice(0, 3);
   const options = shuffle([target, ...distractors]);
 
   state.quizCurrent = target;
@@ -974,7 +1867,7 @@ function loadQuizQuestion() {
 }
 
 function handleQuizAnswer(clickedBtn, isCorrect) {
-  if (state.quizAnswered) return;
+  if (state.quizAnswered || !state.quizCurrent) return;
   const tr = t();
   state.quizAnswered = true;
   state.quizAttempts++;
@@ -995,21 +1888,159 @@ function handleQuizAnswer(clickedBtn, isCorrect) {
   el.quizScore.textContent = tr.quizScore(state.quizScore, state.quizAttempts);
 }
 
-function exportActiveDeck() {
-  const tr = t();
-  const deck = getActiveDeck();
-  const payload = JSON.stringify(deck, null, 2);
+// --- Optional AI Quiz Generator (Online Only via Google Gemini REST API) ---
+function stripMarkdownFences(text) {
+  return String(text)
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
+}
+
+function validateAiQuizArray(parsed) {
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("Empty or non-array JSON");
+  }
+  return parsed.map((item, idx) => {
+    if (
+      !item ||
+      typeof item.question !== "string" ||
+      typeof item.answer !== "string" ||
+      !Array.isArray(item.wrong) ||
+      item.wrong.length < 3 ||
+      typeof item.hi_question !== "string" ||
+      typeof item.hi_answer !== "string"
+    ) {
+      throw new Error(`Invalid item at index ${idx}`);
+    }
+    return {
+      question: item.question.trim(),
+      answer: item.answer.trim(),
+      wrong: item.wrong.slice(0, 3).map((w) => String(w).trim()),
+      hi_question: item.hi_question.trim(),
+      hi_answer: item.hi_answer.trim()
+    };
+  });
+}
+
+async function generateAiQuiz(topic, count, apiKey) {
+  const prompt = [
+    `Generate ${count} concise, accurate multiple-choice study flashcards for a B.Tech / college beginner on the topic "${topic}".`,
+    `Return ONLY a valid JSON array with no markdown, no explanation, and no code fences.`,
+    `Each array element must strictly match this shape:`,
+    `{"question":"...","answer":"...","wrong":["...","...","..."],"hi_question":"...","hi_answer":"..."}`,
+    `Keep answers clear and 1-2 sentences max. Provide accurate simple Hindi in hi_question and hi_answer.`
+  ].join("\n");
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.5 }
+    })
+  });
+
+  if (!response.ok) {
+    let errText = `HTTP ${response.status}`;
+    try {
+      const errJson = await response.json();
+      if (errJson && errJson.error && errJson.error.message) {
+        errText = errJson.error.message;
+      }
+    } catch {
+      // Keep HTTP status fallback
+    }
+    throw new Error(errText);
+  }
+
+  const data = await response.json();
+  const rawText =
+    data &&
+    data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content &&
+    data.candidates[0].content.parts &&
+    data.candidates[0].content.parts[0] &&
+    data.candidates[0].content.parts[0].text;
+
+  if (!rawText) throw new Error("Empty model response");
+
+  const cleaned = stripMarkdownFences(rawText);
+  const startIdx = cleaned.indexOf("[");
+  const endIdx = cleaned.lastIndexOf("]");
+  const jsonSlice = startIdx !== -1 && endIdx !== -1 ? cleaned.slice(startIdx, endIdx + 1) : cleaned;
+  const parsed = JSON.parse(jsonSlice);
+  return validateAiQuizArray(parsed);
+}
+
+// --- Export / Import ---
+function downloadJson(filename, obj) {
+  const payload = JSON.stringify(obj, null, 2);
   const blob = new Blob([payload], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${deck.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
-  el.shareStatus.textContent = tr.exportedMsg(
-    getDeckDisplayName(deck),
-    Math.max(1, Math.round(payload.length / 1024))
-  );
+  return Math.max(1, Math.round(payload.length / 1024));
+}
+
+function exportActiveDeck() {
+  const tr = t();
+  const deck = getActiveDeck();
+  if (!deck) {
+    el.shareStatus.textContent = tr.noDeckExport;
+    return;
+  }
+  const slug = deck.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "deck";
+  const kb = downloadJson(`${slug}.json`, deck);
+  el.shareStatus.textContent = tr.exportedMsg(getDeckDisplayName(deck), kb);
+}
+
+function exportAllDecks() {
+  const tr = t();
+  if (state.decks.length === 0) {
+    el.shareStatus.textContent = tr.noDeckExport;
+    return;
+  }
+  const kb = downloadJson("padholite-all-decks.json", {
+    app: "PadhoLite",
+    version: 4,
+    decks: state.decks
+  });
+  el.shareStatus.textContent = tr.exportedAllMsg(state.decks.length, kb);
+}
+
+function sanitizeImportedDeck(rawDeck, offset = 0) {
+  if (!rawDeck || typeof rawDeck.name !== "string" || !Array.isArray(rawDeck.cards)) {
+    return null;
+  }
+  const cleanCards = rawDeck.cards
+    .filter((c) => c && typeof c.term === "string" && typeof c.meaning === "string")
+    .map((c, idx) => ({
+      id: `imp-${Date.now()}-${offset}-${idx}`,
+      term: c.term.trim(),
+      meaning: c.meaning.trim(),
+      front_hi: typeof c.front_hi === "string" ? c.front_hi.trim() : "",
+      back_hi: typeof c.back_hi === "string" ? c.back_hi.trim() : "",
+      bridge: typeof c.bridge === "string" ? c.bridge.trim() : "",
+      wrong: Array.isArray(c.wrong) ? c.wrong.map(String) : undefined,
+      mastered: Boolean(c.mastered)
+    }));
+  if (cleanCards.length === 0 && rawDeck.cards.length > 0) return null;
+
+  return {
+    id: `deck-${Date.now()}-${offset}`,
+    name: rawDeck.name.trim() || "Imported Deck",
+    name_hi: typeof rawDeck.name_hi === "string" ? rawDeck.name_hi.trim() : "",
+    cards: cleanCards
+  };
 }
 
 function importDeckFile(file) {
@@ -1019,35 +2050,30 @@ function importDeckFile(file) {
   reader.onload = () => {
     try {
       const data = JSON.parse(String(reader.result));
-      if (!data || typeof data.name !== "string" || !Array.isArray(data.cards)) {
-        throw new Error("Invalid format");
-      }
-      const cleanCards = data.cards
-        .filter((c) => c && typeof c.term === "string" && typeof c.meaning === "string")
-        .map((c, idx) => ({
-          id: `imp-${Date.now()}-${idx}`,
-          term: c.term.trim(),
-          meaning: c.meaning.trim(),
-          front_hi: typeof c.front_hi === "string" ? c.front_hi.trim() : "",
-          back_hi: typeof c.back_hi === "string" ? c.back_hi.trim() : "",
-          bridge: typeof c.bridge === "string" ? c.bridge.trim() : "",
-          mastered: Boolean(c.mastered)
-        }));
-      if (cleanCards.length === 0) throw new Error("No valid cards");
+      if (data && Array.isArray(data.decks)) {
+        const importedDecks = data.decks.map((d, i) => sanitizeImportedDeck(d, i)).filter(Boolean);
+        if (importedDecks.length === 0) throw new Error("No valid decks");
 
-      const newDeck = {
-        id: `deck-${Date.now()}`,
-        name: data.name.trim() || "Imported Deck",
-        name_hi: typeof data.name_hi === "string" ? data.name_hi.trim() : "",
-        cards: cleanCards
-      };
+        state.decks.push(...importedDecks);
+        state.activeDeckId = importedDecks[0].id;
+        state.cardIndex = 0;
+        state.flipped = false;
+        saveDecks();
+        renderAll();
+        el.shareStatus.textContent = tr.importedMultiMsg(importedDecks.length);
+        return;
+      }
+
+      const newDeck = sanitizeImportedDeck(data, 0);
+      if (!newDeck || newDeck.cards.length === 0) throw new Error("Invalid format");
+
       state.decks.push(newDeck);
       state.activeDeckId = newDeck.id;
       state.cardIndex = 0;
       state.flipped = false;
       saveDecks();
       renderAll();
-      el.shareStatus.textContent = tr.importedMsg(getDeckDisplayName(newDeck), cleanCards.length);
+      el.shareStatus.textContent = tr.importedMsg(getDeckDisplayName(newDeck), newDeck.cards.length);
     } catch {
       el.shareStatus.textContent = tr.importErr;
     }
@@ -1101,7 +2127,237 @@ function initPWA() {
     });
 }
 
-// Event bindings
+// --- Event Bindings ---
+el.newDeckBtn.addEventListener("click", () => {
+  el.newDeckMsg.textContent = "";
+  el.newDeckForm.classList.toggle("hidden");
+  if (!el.newDeckForm.classList.contains("hidden")) {
+    el.newDeckInput.focus();
+  }
+});
+
+el.createDeckCancel.addEventListener("click", () => {
+  el.newDeckInput.value = "";
+  el.newDeckMsg.textContent = "";
+  el.newDeckForm.classList.add("hidden");
+});
+
+el.newDeckForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const tr = t();
+  const name = el.newDeckInput.value.trim();
+  if (!name) {
+    el.newDeckMsg.textContent = tr.deckEmptyErr;
+    return;
+  }
+  const { deck, created } = createDeckByName(name);
+  if (!created) {
+    el.newDeckMsg.textContent = tr.deckDupErr;
+    return;
+  }
+  state.activeDeckId = deck.id;
+  state.cardIndex = 0;
+  state.flipped = false;
+  el.newDeckInput.value = "";
+  el.newDeckForm.classList.add("hidden");
+  el.newDeckMsg.textContent = "";
+  renderAll();
+});
+
+// Timer events
+el.preset25.addEventListener("click", () => setTimerPreset("25-5", 25, 5));
+el.preset50.addEventListener("click", () => setTimerPreset("50-10", 50, 10));
+el.presetCustom.addEventListener("click", () => {
+  pauseTimer();
+  state.timer.preset = "custom";
+  renderTimer();
+});
+el.applyCustomTimer.addEventListener("click", () => {
+  const f = Math.min(180, Math.max(1, Number(el.customFocusMin.value) || 25));
+  const b = Math.min(60, Math.max(1, Number(el.customBreakMin.value) || 5));
+  el.customFocusMin.value = String(f);
+  el.customBreakMin.value = String(b);
+  setTimerPreset("custom", f, b);
+  el.timerStatus.textContent = t().timerCustomSaved(f, b);
+});
+el.timerStartBtn.addEventListener("click", startTimer);
+el.timerPauseBtn.addEventListener("click", pauseTimer);
+el.timerResetBtn.addEventListener("click", resetTimer);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state.timer.running) tickTimer();
+});
+
+// Focus mode events
+el.focusModeBtn.addEventListener("click", () => setFocusMode(!state.focusMode));
+el.exitFocusBtn.addEventListener("click", () => setFocusMode(false));
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && state.focusMode) {
+    setFocusMode(false);
+  }
+});
+
+// Exam events
+el.examForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const tr = t();
+  const subject = el.examSubjectInput.value.trim();
+  const date = el.examDateInput.value;
+  if (!subject || !date) {
+    el.examMsg.textContent = tr.examMissingErr;
+    return;
+  }
+
+  if (state.editingExamId) {
+    const target = state.exams.find((x) => x.id === state.editingExamId);
+    if (target) {
+      target.subject = subject;
+      target.date = date;
+    }
+    state.editingExamId = null;
+    el.examCancelEdit.classList.add("hidden");
+  } else {
+    state.exams.push({ id: `exam-${Date.now()}`, subject, date });
+  }
+
+  el.examForm.reset();
+  el.examMsg.textContent = "";
+  saveExams();
+  applyTranslations();
+  renderExams();
+});
+
+el.examCancelEdit.addEventListener("click", () => {
+  state.editingExamId = null;
+  el.examForm.reset();
+  el.examCancelEdit.classList.add("hidden");
+  applyTranslations();
+});
+
+el.dismissBannerBtn.addEventListener("click", () => {
+  state.bannerDismissed = true;
+  el.reminderBanner.classList.add("hidden");
+});
+
+el.enableNotifBtn.addEventListener("click", async () => {
+  const tr = t();
+  if (!("Notification" in window)) {
+    el.examMsg.textContent = tr.notifUnsupported;
+    return;
+  }
+  if (Notification.permission === "granted") {
+    el.examMsg.textContent = tr.notifEnabled;
+    sendDailyExamNotifications();
+    return;
+  }
+  if (Notification.permission === "denied") {
+    el.examMsg.textContent = tr.notifBlocked;
+    return;
+  }
+  const result = await Notification.requestPermission();
+  if (result === "granted") {
+    el.examMsg.textContent = tr.notifEnabled;
+    renderExams();
+    sendDailyExamNotifications();
+  } else {
+    el.examMsg.textContent = tr.notifBlocked;
+  }
+});
+
+// AI Quiz events
+el.aiApiKey.value = loadApiKey();
+
+el.saveAiKeyBtn.addEventListener("click", () => {
+  const key = el.aiApiKey.value.trim();
+  try {
+    localStorage.setItem(STORAGE_GEMINI_KEY, key);
+  } catch {
+    // Ignore storage error
+  }
+  el.aiStatusMsg.textContent = key ? t().aiKeySaved : t().aiNeedKey;
+});
+
+el.clearAiKeyBtn.addEventListener("click", () => {
+  el.aiApiKey.value = "";
+  try {
+    localStorage.removeItem(STORAGE_GEMINI_KEY);
+  } catch {
+    // Ignore storage error
+  }
+  el.aiStatusMsg.textContent = t().aiKeyCleared;
+});
+
+el.aiQuizForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const tr = t();
+  const key = (el.aiApiKey.value.trim() || loadApiKey()).trim();
+  const topic = el.aiTopicInput.value.trim();
+  const count = Number(el.aiCountInput.value);
+
+  if (!key) {
+    el.aiStatusMsg.textContent = tr.aiNeedKey;
+    return;
+  }
+  if (!topic || Number.isNaN(count) || count < 5 || count > 10) {
+    el.aiStatusMsg.textContent = tr.aiNeedTopic;
+    return;
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    el.aiStatusMsg.textContent = tr.aiOfflineErr;
+    return;
+  }
+
+  try {
+    localStorage.setItem(STORAGE_GEMINI_KEY, key);
+  } catch {
+    // Ignore storage error
+  }
+
+  el.aiGenerateBtn.disabled = true;
+  el.aiStatusMsg.textContent = tr.aiGenerating;
+
+  try {
+    const items = await generateAiQuiz(topic, count, key);
+    let destDeck = null;
+    if (el.aiDeckSelect.value === "__topic__" || state.decks.length === 0) {
+      destDeck = createDeckByName(topic).deck;
+    } else {
+      destDeck = state.decks.find((d) => d.id === el.aiDeckSelect.value) || createDeckByName(topic).deck;
+    }
+
+    items.forEach((item, idx) => {
+      destDeck.cards.push({
+        id: `ai-${Date.now()}-${idx}`,
+        term: item.question,
+        meaning: item.answer,
+        front_hi: item.hi_question,
+        back_hi: item.hi_answer,
+        bridge: "",
+        wrong: item.wrong,
+        mastered: false
+      });
+    });
+
+    state.activeDeckId = destDeck.id;
+    state.cardIndex = 0;
+    state.flipped = false;
+    saveDecks();
+    renderAll();
+    el.aiStatusMsg.textContent = tr.aiSuccess(items.length, getDeckDisplayName(destDeck));
+    el.aiTopicInput.value = "";
+  } catch (err) {
+    const msg =
+      typeof navigator !== "undefined" && !navigator.onLine
+        ? tr.aiOfflineErr
+        : tr.aiApiErr(err && err.message ? err.message : "Unknown error");
+    el.aiStatusMsg.textContent = msg;
+  } finally {
+    el.aiGenerateBtn.disabled = false;
+  }
+});
+
+// Card & UI events
+el.inputDeckSelect.addEventListener("change", toggleNewDeckInputVisibility);
 el.flashcard.addEventListener("click", flipCard);
 el.prevBtn.addEventListener("click", () => moveCard(-1));
 el.flipBtn.addEventListener("click", flipCard);
@@ -1110,7 +2366,7 @@ el.speakBtn.addEventListener("click", speakActiveCard);
 
 el.masterBtn.addEventListener("click", () => {
   const deck = getActiveDeck();
-  if (deck.cards.length === 0) return;
+  if (!deck || deck.cards.length === 0) return;
   const card = deck.cards[state.cardIndex];
   card.mastered = !card.mastered;
   if (card.mastered) recordCardReview(card.id);
@@ -1120,7 +2376,7 @@ el.masterBtn.addEventListener("click", () => {
 
 el.deleteCardBtn.addEventListener("click", () => {
   const deck = getActiveDeck();
-  if (deck.cards.length === 0) return;
+  if (!deck || deck.cards.length === 0) return;
   deck.cards.splice(state.cardIndex, 1);
   if (state.cardIndex >= deck.cards.length) state.cardIndex = Math.max(0, deck.cards.length - 1);
   state.flipped = false;
@@ -1169,6 +2425,7 @@ el.quizSpeakBtn.addEventListener("click", () => {
 });
 
 el.exportBtn.addEventListener("click", exportActiveDeck);
+el.exportAllBtn.addEventListener("click", exportAllDecks);
 el.importInput.addEventListener("change", (e) => {
   importDeckFile(e.target.files[0]);
   e.target.value = "";
@@ -1184,22 +2441,27 @@ document.querySelector(".file-label").addEventListener("keydown", (e) => {
 el.addForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const tr = t();
-  const deckName = el.inputDeck.value.trim();
+  const selectedId = el.inputDeckSelect.value;
   const term = el.inputTerm.value.trim();
   const meaning = el.inputMeaning.value.trim();
   const frontHi = el.inputTermHi.value.trim();
   const backHi = el.inputMeaningHi.value.trim();
   const bridge = el.inputBridge.value.trim();
 
-  if (!deckName || !term || !meaning) {
-    el.formMsg.textContent = tr.formMissing;
-    return;
-  }
-
-  let targetDeck = state.decks.find((d) => d.name.toLowerCase() === deckName.toLowerCase());
-  if (!targetDeck) {
-    targetDeck = { id: `deck-${Date.now()}`, name: deckName, cards: [] };
-    state.decks.push(targetDeck);
+  let targetDeck = null;
+  if (selectedId === "__new__" || state.decks.length === 0) {
+    const newName = el.inputNewDeck.value.trim();
+    if (!newName || !term || !meaning) {
+      el.formMsg.textContent = tr.formMissing;
+      return;
+    }
+    targetDeck = createDeckByName(newName).deck;
+  } else {
+    targetDeck = state.decks.find((d) => d.id === selectedId);
+    if (!targetDeck || !term || !meaning) {
+      el.formMsg.textContent = tr.formMissing;
+      return;
+    }
   }
 
   targetDeck.cards.push({
@@ -1217,7 +2479,10 @@ el.addForm.addEventListener("submit", (e) => {
   state.flipped = false;
   saveDecks();
   renderAll();
+  el.inputDeckSelect.value = targetDeck.id;
+  toggleNewDeckInputVisibility();
 
+  el.inputNewDeck.value = "";
   el.inputTerm.value = "";
   el.inputMeaning.value = "";
   el.inputTermHi.value = "";
@@ -1227,8 +2492,12 @@ el.addForm.addEventListener("submit", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.focusMode) {
+    setFocusMode(false);
+    return;
+  }
   const tag = document.activeElement ? document.activeElement.tagName : "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || state.mode !== "study") return;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || state.mode !== "study") return;
 
   if (e.code === "Space") {
     e.preventDefault();
@@ -1243,4 +2512,5 @@ document.addEventListener("keydown", (e) => {
 });
 
 renderAll();
+sendDailyExamNotifications();
 initPWA();

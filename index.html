@@ -40,6 +40,9 @@
         <button id="toggle-bridge" class="chip-btn active" type="button" aria-pressed="true" aria-label="Toggle Simple Bridge explanation" title="Show simple everyday explanation">
           Simple Bridge: ON
         </button>
+        <button id="focus-mode-btn" class="chip-btn" type="button" aria-pressed="false" aria-label="Enter Focus Mode">
+          Focus Mode
+        </button>
         <button id="install-btn" class="chip-btn hidden" type="button" aria-label="Install PadhoLite as an app">
           Install App
         </button>
@@ -47,17 +50,77 @@
     </div>
   </header>
 
+  <div id="exam-reminder-banner" class="container reminder-banner hidden" role="region" aria-label="Upcoming Exam Reminders">
+    <div class="reminder-banner-inner">
+      <div id="exam-reminder-list" class="reminder-list"></div>
+      <button id="dismiss-banner-btn" class="btn secondary small-btn" type="button" aria-label="Dismiss exam reminder banner">Dismiss</button>
+    </div>
+  </div>
+
+  <div id="focus-exit-bar" class="container focus-exit-bar hidden">
+    <span id="focus-bar-label" class="status-pill">Focus Mode Active</span>
+    <button id="exit-focus-btn" class="btn secondary small-btn" type="button" aria-label="Exit Focus Mode">Exit Focus (Esc)</button>
+  </div>
+
   <main id="main-content" class="container layout">
-    <aside class="sidebar" aria-label="Study Decks and Progress">
-      <section class="panel">
+    <aside class="sidebar" aria-label="Study Decks, Timer, Tracker and Exams">
+      <section class="panel side-decks">
         <div class="panel-head">
           <h2 id="heading-decks">Study Decks</h2>
           <span id="offline-pill" class="status-pill" role="status" aria-live="polite">Works 100% Offline</span>
         </div>
+
+        <div class="deck-toolbar">
+          <button id="new-deck-btn" class="btn secondary small-btn" type="button" aria-label="Create a new study deck">+ New Deck</button>
+        </div>
+
+        <form id="new-deck-form" class="inline-deck-form hidden" novalidate>
+          <input id="new-deck-input" type="text" placeholder="e.g., Maths, Physics..." aria-label="New deck name" required>
+          <div class="inline-deck-actions">
+            <button id="create-deck-submit" class="btn primary small-btn" type="submit">Create</button>
+            <button id="create-deck-cancel" class="btn secondary small-btn" type="button">Cancel</button>
+          </div>
+          <p id="new-deck-msg" class="muted small" role="status" aria-live="polite"></p>
+        </form>
+
         <div id="deck-list" class="deck-list" role="list"></div>
       </section>
 
-      <section class="panel">
+      <section class="panel timer-panel" aria-label="Pomodoro Study Timer">
+        <div class="panel-head">
+          <h2 id="heading-timer">Pomodoro Timer</h2>
+          <span id="timer-phase-badge" class="status-pill">Focus</span>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Timer presets">
+          <button id="preset-25" class="chip-btn active" type="button" data-preset="25-5">25 / 5</button>
+          <button id="preset-50" class="chip-btn" type="button" data-preset="50-10">50 / 10</button>
+          <button id="preset-custom" class="chip-btn" type="button" data-preset="custom">Custom</button>
+        </div>
+
+        <div id="custom-timer-inputs" class="custom-timer-inputs hidden">
+          <label class="small-field">
+            <span id="label-custom-focus">Focus (m)</span>
+            <input id="custom-focus-min" type="number" min="1" max="180" value="30">
+          </label>
+          <label class="small-field">
+            <span id="label-custom-break">Break (m)</span>
+            <input id="custom-break-min" type="number" min="1" max="60" value="5">
+          </label>
+          <button id="apply-custom-timer" class="btn secondary small-btn" type="button">Set</button>
+        </div>
+
+        <div id="timer-display" class="timer-display" aria-live="off">25:00</div>
+
+        <div class="timer-controls">
+          <button id="timer-start-btn" class="btn primary small-btn" type="button">Start</button>
+          <button id="timer-pause-btn" class="btn secondary small-btn" type="button" disabled>Pause</button>
+          <button id="timer-reset-btn" class="btn secondary small-btn" type="button">Reset</button>
+        </div>
+        <p id="timer-status" class="muted small" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel side-progress">
         <h2 id="heading-progress">Your Progress</h2>
         <div class="stats-grid">
           <div class="stat-box">
@@ -81,13 +144,49 @@
           <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
         </div>
         <p id="progress-text" class="muted small">0% mastered in active deck</p>
+
+        <div class="tracker-section">
+          <h3 id="heading-tracker" class="sub-heading">Study Tracker</h3>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span id="stat-mins-today" class="stat-num">0m</span>
+              <span id="label-mins-today" class="stat-label">Today's Minutes</span>
+            </div>
+            <div class="stat-box">
+              <span id="stat-mins-total" class="stat-num">0m</span>
+              <span id="label-mins-total" class="stat-label">Total Minutes</span>
+            </div>
+          </div>
+          <p id="label-last7" class="muted small">Last 7 Days (Minutes)</p>
+          <div id="weekly-chart" class="weekly-chart" aria-label="Last 7 days study minutes bar chart"></div>
+          <p id="label-per-deck" class="muted small">Minutes by Subject</p>
+          <ul id="deck-minutes-list" class="deck-minutes-list"></ul>
+        </div>
       </section>
 
-      <section class="panel">
+      <section class="panel side-exams">
+        <div class="panel-head">
+          <h2 id="heading-exams">Exam Countdown</h2>
+          <button id="enable-notif-btn" class="btn secondary small-btn" type="button" aria-label="Enable browser notifications for exam reminders">Notify</button>
+        </div>
+
+        <form id="exam-form" class="exam-form" novalidate>
+          <input id="exam-subject-input" type="text" placeholder="Subject (e.g., Maths)" aria-label="Exam subject name" required>
+          <input id="exam-date-input" type="date" aria-label="Exam date" required>
+          <button id="exam-save-btn" class="btn primary small-btn" type="submit">Add Exam</button>
+          <button id="exam-cancel-edit" class="btn secondary small-btn hidden" type="button">Cancel</button>
+        </form>
+        <p id="exam-msg" class="muted small" role="status" aria-live="polite"></p>
+        <div id="exam-list" class="exam-list"></div>
+        <p id="exam-honest-note" class="muted tiny-note">Reminders appear when the app is opened or running. No server push.</p>
+      </section>
+
+      <section class="panel side-share">
         <h2 id="heading-share">Low-Data Share</h2>
         <p id="share-desc" class="muted small">Share or back up decks as tiny (~2 KB) JSON files over WhatsApp or Bluetooth.</p>
         <div class="share-actions">
           <button id="export-btn" class="btn secondary" type="button" aria-label="Export active study deck as JSON">Export Deck</button>
+          <button id="export-all-btn" class="btn secondary" type="button" aria-label="Export all study decks as JSON">Export All</button>
           <label class="btn secondary file-label" for="import-input" tabindex="0">
             <span id="import-label">Import Deck</span>
             <input id="import-input" type="file" accept=".json,application/json" hidden aria-label="Import study deck JSON file">
@@ -114,11 +213,20 @@
           <span id="card-status-tag" class="tag">Learning</span>
         </div>
 
-        <article id="flashcard" class="flashcard" tabindex="0" aria-label="Study flashcard, press Space or click to flip">
+        <article id="flashcard" class="flashcard notebook-card" tabindex="0" aria-label="Study flashcard, press Space or click to flip">
+          <span class="notebook-tape" aria-hidden="true"></span>
+          <svg class="doodle-star" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M12 2.5l2.7 5.6 6.2.9-4.5 4.3 1.1 6.2L12 16.6 6.5 19.5l1.1-6.2L3.1 9l6.2-.9L12 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+
           <div id="card-front" class="card-face">
             <span id="label-front-face" class="face-label">CONCEPT (Click or press Space to reveal)</span>
-            <h2 id="front-term">Loading...</h2>
+            <h2 id="front-term" class="notebook-heading">Loading...</h2>
+            <svg class="doodle-squiggle" viewBox="0 0 180 12" width="160" height="10" aria-hidden="true">
+              <path d="M2 6 Q 15 1, 28 6 T 54 6 T 80 6 T 106 6 T 132 6 T 158 6 T 178 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
           </div>
+
           <div id="card-back" class="card-face hidden">
             <span id="label-back-face" class="face-label">EXPLANATION</span>
             <p id="back-meaning" class="meaning-text"></p>
@@ -168,14 +276,52 @@
           <button id="quiz-speak-btn" class="btn secondary" type="button" aria-label="Listen to quiz question">Listen Question</button>
           <button id="quiz-next-btn" class="btn primary" type="button" aria-label="Next quiz question">Next Question →</button>
         </div>
+
+        <section class="ai-quiz-box" aria-label="Optional AI Quiz Generator">
+          <div class="panel-head">
+            <h3 id="heading-ai-quiz" class="sub-heading">Generate with AI (Optional)</h3>
+            <span id="ai-online-note" class="muted tiny-note">Optional feature, needs internet. Your key stays on your device.</span>
+          </div>
+
+          <form id="ai-quiz-form" class="card-form" novalidate>
+            <label id="label-ai-key" for="ai-api-key">Google Gemini API Key</label>
+            <div class="key-row">
+              <input id="ai-api-key" type="password" placeholder="Paste your Gemini API key..." autocomplete="off">
+              <button id="save-ai-key-btn" class="btn secondary small-btn" type="button">Save Key</button>
+              <button id="clear-ai-key-btn" class="btn danger-ghost small-btn" type="button">Clear</button>
+            </div>
+
+            <div class="ai-grid">
+              <div>
+                <label id="label-ai-topic" for="ai-topic-input">Topic</label>
+                <input id="ai-topic-input" type="text" placeholder="e.g., Newton's Laws, Operating Systems..." required>
+              </div>
+              <div>
+                <label id="label-ai-count" for="ai-count-input">Questions (5-10)</label>
+                <input id="ai-count-input" type="number" min="5" max="10" value="5" required>
+              </div>
+            </div>
+
+            <label id="label-ai-deck" for="ai-deck-select">Save Generated Cards To Deck</label>
+            <select id="ai-deck-select" aria-label="Select destination deck for AI cards"></select>
+
+            <p id="ai-status-msg" class="muted small" role="status" aria-live="polite"></p>
+            <button id="ai-generate-btn" class="btn primary" type="submit">Generate Quiz &amp; Save Offline</button>
+          </form>
+        </section>
       </div>
 
       <!-- Add Card View -->
       <div id="view-add" class="panel view-panel hidden">
         <h2 id="heading-add">Add New Study Card (Saved Offline)</h2>
         <form id="add-card-form" class="card-form" novalidate>
-          <label id="label-input-deck" for="input-deck">Deck Name</label>
-          <input id="input-deck" type="text" placeholder="e.g., My Class Notes" required>
+          <label id="label-input-deck" for="input-deck-select">Select Deck</label>
+          <select id="input-deck-select" aria-label="Select study deck"></select>
+
+          <div id="new-deck-field-wrap" class="hidden">
+            <label id="label-input-new-deck" for="input-new-deck">New Deck Name</label>
+            <input id="input-new-deck" type="text" placeholder="e.g., Engineering Maths">
+          </div>
 
           <label id="label-input-term" for="input-term">Concept / Question (English)</label>
           <input id="input-term" type="text" placeholder="e.g., What is Photosynthesis?" required>

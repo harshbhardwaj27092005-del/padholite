@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "padholite-v1";
+const CACHE_NAME = "padholite-v4";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -34,7 +34,11 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const reqUrl = new URL(event.request.url);
-  if (reqUrl.origin !== self.location.origin) return;
+
+  // Never cache or intercept external API calls (e.g., Gemini API)
+  if (reqUrl.origin !== self.location.origin || reqUrl.hostname.includes("googleapis.com")) {
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
