@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PadhoLite — Offline &amp; Accessible Learning Companion</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="light" data-dyslexia="false">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">PL</span>
+        <div>
+          <h1>PadhoLite</h1>
+          <p class="tagline">Zero-Data · Accessible · Bilingual Study Tool</p>
+        </div>
+      </div>
+
+      <div class="a11y-toolbar" role="region" aria-label="Accessibility Controls">
+        <button id="toggle-dyslexia" class="chip-btn" type="button" aria-pressed="false" title="Increase spacing and use warm calm background">
+          Easy-Read
+        </button>
+        <button id="toggle-contrast" class="chip-btn" type="button" aria-pressed="false" title="Switch high-contrast dark theme">
+          High Contrast
+        </button>
+        <label class="font-control" for="font-size-range">
+          <span>Text</span>
+          <input id="font-size-range" type="range" min="15" max="22" value="17" aria-label="Adjust text size">
+        </label>
+        <button id="toggle-bridge" class="chip-btn active" type="button" aria-pressed="true" title="Show simple Hindi-English bridge explanation">
+          Simple Bridge: ON
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container layout">
+    <aside class="sidebar" aria-label="Study Decks and Progress">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Study Decks</h2>
+          <span id="offline-pill" class="status-pill">Works 100% Offline</span>
+        </div>
+        <div id="deck-list" class="deck-list" role="list"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Your Progress</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span id="stat-mastered" class="stat-num">0</span>
+            <span class="stat-label">Mastered</span>
+          </div>
+          <div class="stat-box">
+            <span id="stat-total" class="stat-num">0</span>
+            <span class="stat-label">Total Cards</span>
+          </div>
+        </div>
+        <div class="progress-track" aria-label="Deck mastery progress">
+          <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <p id="progress-text" class="muted small">0% mastered in active deck</p>
+      </section>
+
+      <section class="panel">
+        <h2>Low-Data Share</h2>
+        <p class="muted small">Share or back up decks as tiny (~2 KB) JSON files over WhatsApp or Bluetooth.</p>
+        <div class="share-actions">
+          <button id="export-btn" class="btn secondary" type="button">Export Deck</button>
+          <label class="btn secondary file-label" for="import-input">
+            Import Deck
+            <input id="import-input" type="file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <p id="share-status" class="muted small" role="status" aria-live="polite"></p>
+      </section>
+    </aside>
+
+    <section class="workspace" aria-label="Learning Workspace">
+      <div class="mode-bar">
+        <div class="tabs" role="tablist" aria-label="Learning Modes">
+          <button id="tab-study" class="tab-btn active" role="tab" aria-selected="true" type="button">Flashcards</button>
+          <button id="tab-quiz" class="tab-btn" role="tab" aria-selected="false" type="button">Quick Quiz</button>
+          <button id="tab-add" class="tab-btn" role="tab" aria-selected="false" type="button">+ Add Card</button>
+        </div>
+        <span id="active-deck-title" class="deck-badge">Deck</span>
+      </div>
+
+      <!-- Study Flashcards View -->
+      <div id="view-study" class="panel view-panel">
+        <div class="card-meta">
+          <span id="card-counter">Card 1 of 1</span>
+          <span id="card-status-tag" class="tag">Learning</span>
+        </div>
+
+        <article id="flashcard" class="flashcard" tabindex="0" aria-label="Study flashcard, press Space or click to flip">
+          <div id="card-front" class="card-face">
+            <span class="face-label">CONCEPT (Click or press Space to reveal)</span>
+            <h2 id="front-term">Loading...</h2>
+          </div>
+          <div id="card-back" class="card-face hidden">
+            <span class="face-label">EXPLANATION</span>
+            <p id="back-meaning" class="meaning-text"></p>
+            <div id="bridge-box" class="bridge-box">
+              <strong>Simple Bridge (Easy Language):</strong>
+              <p id="back-bridge"></p>
+            </div>
+          </div>
+        </article>
+
+        <div class="controls-row">
+          <div class="nav-group">
+            <button id="prev-btn" class="btn secondary" type="button">Prev (←)</button>
+            <button id="flip-btn" class="btn primary" type="button">Flip (Space)</button>
+            <button id="next-btn" class="btn secondary" type="button">Next (→)</button>
+          </div>
+          <div class="action-group">
+            <button id="speak-btn" class="btn secondary" type="button" title="Read card aloud using offline browser speech">
+              Listen (R)
+            </button>
+            <button id="master-btn" class="btn success" type="button">Got It ✓</button>
+            <button id="delete-card-btn" class="btn danger-ghost" type="button" title="Remove this card">Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Quiz View -->
+      <div id="view-quiz" class="panel view-panel hidden">
+        <div class="quiz-head">
+          <h2>Active Recall Quiz</h2>
+          <span id="quiz-score" class="status-pill">Score: 0 / 0</span>
+        </div>
+        <p id="quiz-question" class="quiz-question"></p>
+        <div id="quiz-options" class="quiz-options"></div>
+        <p id="quiz-feedback" class="quiz-feedback" role="status" aria-live="polite"></p>
+        <div class="controls-row">
+          <button id="quiz-speak-btn" class="btn secondary" type="button">Listen Question</button>
+          <button id="quiz-next-btn" class="btn primary" type="button">Next Question →</button>
+        </div>
+      </div>
+
+      <!-- Add Card View -->
+      <div id="view-add" class="panel view-panel hidden">
+        <h2>Add New Study Card (Saved Offline)</h2>
+        <form id="add-card-form" class="card-form" novalidate>
+          <label for="input-deck">Deck Name</label>
+          <input id="input-deck" type="text" placeholder="e.g., My Class Notes" required>
+
+          <label for="input-term">Concept / Question</label>
+          <input id="input-term" type="text" placeholder="e.g., What is Photosynthesis?" required>
+
+          <label for="input-meaning">Clear Explanation</label>
+          <textarea id="input-meaning" rows="3" placeholder="Write a concise explanation..." required></textarea>
+
+          <label for="input-bridge">Simple Bridge / Everyday Language (Optional)</label>
+          <textarea id="input-bridge" rows="2" placeholder="e.g., Simple shabdon mein ya Hinglish hint..."></textarea>
+
+          <p id="form-msg" class="muted small" role="status" aria-live="polite"></p>
+          <button class="btn primary" type="submit">Save Card Offline</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>Built by <strong>Harsh Bhardwaj</strong> · Runs 100% offline in browser · Zero paid APIs or heavy downloads</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
