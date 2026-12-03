@@ -3,11 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2563eb">
   <title>PadhoLite — Offline &amp; Accessible Learning Companion</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-theme="light" data-dyslexia="false">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content" id="skip-link">Skip to main content</a>
 
   <header class="topbar">
     <div class="container topbar-inner">
@@ -15,23 +19,29 @@
         <span class="brand-badge" aria-hidden="true">PL</span>
         <div>
           <h1>PadhoLite</h1>
-          <p class="tagline">Zero-Data · Accessible · Bilingual Study Tool</p>
+          <p id="tagline" class="tagline">Zero-Data · Accessible · Bilingual Study Tool</p>
         </div>
       </div>
 
-      <div class="a11y-toolbar" role="region" aria-label="Accessibility Controls">
-        <button id="toggle-dyslexia" class="chip-btn" type="button" aria-pressed="false" title="Increase spacing and use warm calm background">
+      <div class="a11y-toolbar" role="region" aria-label="Accessibility and Language Controls">
+        <button id="toggle-lang" class="chip-btn" type="button" aria-pressed="false" aria-label="Switch language between English and Hindi" title="Switch between English and Hindi">
+          EN / हिंदी
+        </button>
+        <button id="toggle-dyslexia" class="chip-btn" type="button" aria-pressed="false" aria-label="Toggle Easy-Read mode" title="Increase spacing and use warm calm background">
           Easy-Read
         </button>
-        <button id="toggle-contrast" class="chip-btn" type="button" aria-pressed="false" title="Switch high-contrast dark theme">
+        <button id="toggle-contrast" class="chip-btn" type="button" aria-pressed="false" aria-label="Toggle High Contrast mode" title="Switch high-contrast dark theme">
           High Contrast
         </button>
         <label class="font-control" for="font-size-range">
-          <span>Text</span>
+          <span id="font-label">Text</span>
           <input id="font-size-range" type="range" min="15" max="22" value="17" aria-label="Adjust text size">
         </label>
-        <button id="toggle-bridge" class="chip-btn active" type="button" aria-pressed="true" title="Show simple Hindi-English bridge explanation">
+        <button id="toggle-bridge" class="chip-btn active" type="button" aria-pressed="true" aria-label="Toggle Simple Bridge explanation" title="Show simple everyday explanation">
           Simple Bridge: ON
+        </button>
+        <button id="install-btn" class="chip-btn hidden" type="button" aria-label="Install PadhoLite as an app">
+          Install App
         </button>
       </div>
     </div>
@@ -41,22 +51,30 @@
     <aside class="sidebar" aria-label="Study Decks and Progress">
       <section class="panel">
         <div class="panel-head">
-          <h2>Study Decks</h2>
-          <span id="offline-pill" class="status-pill">Works 100% Offline</span>
+          <h2 id="heading-decks">Study Decks</h2>
+          <span id="offline-pill" class="status-pill" role="status" aria-live="polite">Works 100% Offline</span>
         </div>
         <div id="deck-list" class="deck-list" role="list"></div>
       </section>
 
       <section class="panel">
-        <h2>Your Progress</h2>
+        <h2 id="heading-progress">Your Progress</h2>
         <div class="stats-grid">
           <div class="stat-box">
             <span id="stat-mastered" class="stat-num">0</span>
-            <span class="stat-label">Mastered</span>
+            <span id="label-mastered" class="stat-label">Mastered</span>
           </div>
           <div class="stat-box">
             <span id="stat-total" class="stat-num">0</span>
-            <span class="stat-label">Total Cards</span>
+            <span id="label-total" class="stat-label">Total Cards</span>
+          </div>
+          <div class="stat-box">
+            <span id="stat-streak" class="stat-num">0</span>
+            <span id="label-streak" class="stat-label">Study Streak (Days)</span>
+          </div>
+          <div class="stat-box">
+            <span id="stat-reviewed" class="stat-num">0</span>
+            <span id="label-reviewed" class="stat-label">Reviewed Today</span>
           </div>
         </div>
         <div class="progress-track" aria-label="Deck mastery progress">
@@ -66,13 +84,13 @@
       </section>
 
       <section class="panel">
-        <h2>Low-Data Share</h2>
-        <p class="muted small">Share or back up decks as tiny (~2 KB) JSON files over WhatsApp or Bluetooth.</p>
+        <h2 id="heading-share">Low-Data Share</h2>
+        <p id="share-desc" class="muted small">Share or back up decks as tiny (~2 KB) JSON files over WhatsApp or Bluetooth.</p>
         <div class="share-actions">
-          <button id="export-btn" class="btn secondary" type="button">Export Deck</button>
-          <label class="btn secondary file-label" for="import-input">
-            Import Deck
-            <input id="import-input" type="file" accept=".json,application/json" hidden>
+          <button id="export-btn" class="btn secondary" type="button" aria-label="Export active study deck as JSON">Export Deck</button>
+          <label class="btn secondary file-label" for="import-input" tabindex="0">
+            <span id="import-label">Import Deck</span>
+            <input id="import-input" type="file" accept=".json,application/json" hidden aria-label="Import study deck JSON file">
           </label>
         </div>
         <p id="share-status" class="muted small" role="status" aria-live="polite"></p>
@@ -98,14 +116,14 @@
 
         <article id="flashcard" class="flashcard" tabindex="0" aria-label="Study flashcard, press Space or click to flip">
           <div id="card-front" class="card-face">
-            <span class="face-label">CONCEPT (Click or press Space to reveal)</span>
+            <span id="label-front-face" class="face-label">CONCEPT (Click or press Space to reveal)</span>
             <h2 id="front-term">Loading...</h2>
           </div>
           <div id="card-back" class="card-face hidden">
-            <span class="face-label">EXPLANATION</span>
+            <span id="label-back-face" class="face-label">EXPLANATION</span>
             <p id="back-meaning" class="meaning-text"></p>
             <div id="bridge-box" class="bridge-box">
-              <strong>Simple Bridge (Easy Language):</strong>
+              <strong id="label-bridge-title">Simple Bridge (Easy Language):</strong>
               <p id="back-bridge"></p>
             </div>
           </div>
@@ -113,16 +131,26 @@
 
         <div class="controls-row">
           <div class="nav-group">
-            <button id="prev-btn" class="btn secondary" type="button">Prev (←)</button>
-            <button id="flip-btn" class="btn primary" type="button">Flip (Space)</button>
-            <button id="next-btn" class="btn secondary" type="button">Next (→)</button>
+            <button id="prev-btn" class="btn secondary" type="button" aria-label="Previous card">Prev (←)</button>
+            <button id="flip-btn" class="btn primary" type="button" aria-label="Flip flashcard">Flip (Space)</button>
+            <button id="next-btn" class="btn secondary" type="button" aria-label="Next card">Next (→)</button>
           </div>
           <div class="action-group">
-            <button id="speak-btn" class="btn secondary" type="button" title="Read card aloud using offline browser speech">
+            <button id="speak-btn" class="btn secondary" type="button" aria-label="Listen to card aloud" title="Read card aloud using offline browser speech">
               Listen (R)
             </button>
-            <button id="master-btn" class="btn success" type="button">Got It ✓</button>
-            <button id="delete-card-btn" class="btn danger-ghost" type="button" title="Remove this card">Delete</button>
+            <button id="master-btn" class="btn success" type="button" aria-label="Mark card as mastered">Got It ✓</button>
+            <button id="delete-card-btn" class="btn danger-ghost" type="button" aria-label="Delete current card" title="Remove this card">Delete</button>
+          </div>
+        </div>
+
+        <div class="goal-box" aria-label="Daily study goal">
+          <div class="goal-head">
+            <span id="goal-label" class="small">Today's goal: 0 / 10 cards</span>
+            <span id="goal-pct" class="muted small">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="goal-fill" class="progress-fill" style="width: 0%;"></div>
           </div>
         </div>
       </div>
@@ -130,43 +158,49 @@
       <!-- Quick Quiz View -->
       <div id="view-quiz" class="panel view-panel hidden">
         <div class="quiz-head">
-          <h2>Active Recall Quiz</h2>
+          <h2 id="heading-quiz">Active Recall Quiz</h2>
           <span id="quiz-score" class="status-pill">Score: 0 / 0</span>
         </div>
         <p id="quiz-question" class="quiz-question"></p>
         <div id="quiz-options" class="quiz-options"></div>
         <p id="quiz-feedback" class="quiz-feedback" role="status" aria-live="polite"></p>
         <div class="controls-row">
-          <button id="quiz-speak-btn" class="btn secondary" type="button">Listen Question</button>
-          <button id="quiz-next-btn" class="btn primary" type="button">Next Question →</button>
+          <button id="quiz-speak-btn" class="btn secondary" type="button" aria-label="Listen to quiz question">Listen Question</button>
+          <button id="quiz-next-btn" class="btn primary" type="button" aria-label="Next quiz question">Next Question →</button>
         </div>
       </div>
 
       <!-- Add Card View -->
       <div id="view-add" class="panel view-panel hidden">
-        <h2>Add New Study Card (Saved Offline)</h2>
+        <h2 id="heading-add">Add New Study Card (Saved Offline)</h2>
         <form id="add-card-form" class="card-form" novalidate>
-          <label for="input-deck">Deck Name</label>
+          <label id="label-input-deck" for="input-deck">Deck Name</label>
           <input id="input-deck" type="text" placeholder="e.g., My Class Notes" required>
 
-          <label for="input-term">Concept / Question</label>
+          <label id="label-input-term" for="input-term">Concept / Question (English)</label>
           <input id="input-term" type="text" placeholder="e.g., What is Photosynthesis?" required>
 
-          <label for="input-meaning">Clear Explanation</label>
+          <label id="label-input-meaning" for="input-meaning">Clear Explanation (English)</label>
           <textarea id="input-meaning" rows="3" placeholder="Write a concise explanation..." required></textarea>
 
-          <label for="input-bridge">Simple Bridge / Everyday Language (Optional)</label>
+          <label id="label-input-term-hi" for="input-term-hi">Concept in Hindi (Optional)</label>
+          <input id="input-term-hi" type="text" placeholder="उदा., प्रकाश संश्लेषण क्या है?">
+
+          <label id="label-input-meaning-hi" for="input-meaning-hi">Explanation in Hindi (Optional)</label>
+          <textarea id="input-meaning-hi" rows="2" placeholder="सरल हिंदी में व्याख्या लिखें..."></textarea>
+
+          <label id="label-input-bridge" for="input-bridge">Simple Bridge / Everyday Language (Optional)</label>
           <textarea id="input-bridge" rows="2" placeholder="e.g., Simple shabdon mein ya Hinglish hint..."></textarea>
 
           <p id="form-msg" class="muted small" role="status" aria-live="polite"></p>
-          <button class="btn primary" type="submit">Save Card Offline</button>
+          <button id="save-card-btn" class="btn primary" type="submit">Save Card Offline</button>
         </form>
       </div>
     </section>
   </main>
 
   <footer class="footer container">
-    <p>Built by <strong>Harsh Bhardwaj</strong> · Runs 100% offline in browser · Zero paid APIs or heavy downloads</p>
+    <p id="footer-text">Built by <strong>Harsh Bhardwaj</strong> · Runs 100% offline in browser · Zero paid APIs or heavy downloads</p>
   </footer>
 
   <script src="app.js"></script>
